@@ -695,6 +695,43 @@ canvas { display: block; max-width: 100%; }
 canvas { display: block; max-width: 100%; }
 </style>
 
+
+<style>
+/* Essential fallback CSS for WebView */
+.grid { display: grid; }
+.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.justify-center { justify-content: center; }
+.space-x-1 > * + * { margin-left: 0.25rem; }
+.space-x-2 > * + * { margin-left: 0.5rem; }
+.space-y-2 > * + * { margin-top: 0.5rem; }
+.space-y-4 > * + * { margin-top: 1rem; }
+.gap-3 { gap: 0.75rem; }
+.p-4 { padding: 1rem; }
+.px-4 { padding-left: 1rem; padding-right: 1rem; }
+.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+.rounded-2xl { border-radius: 1rem; }
+.rounded-3xl { border-radius: 1.5rem; }
+.text-white { color: #ffffff; }
+.text-emerald-400 { color: #34d399; }
+.text-slate-400 { color: #94a3b8; }
+.text-slate-300 { color: #cbd5e1; }
+.text-xs { font-size: 0.75rem; line-height: 1rem; }
+.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+.font-black { font-weight: 900; }
+.font-bold { font-weight: 700; }
+.font-extrabold { font-weight: 800; }
+.w-full { width: 100%; }
+.h-48 { height: 12rem; }
+.h-56 { height: 14rem; }
+.h-64 { height: 16rem; }
+canvas { display: block; max-width: 100%; }
+</style>
+
 </head>
 <body>
     <header>
@@ -1318,7 +1355,7 @@ canvas { display: block; max-width: 100%; }
             }
         }
 
-        const APP_VERSION = '1.2.8';
+        const APP_VERSION = '1.2.9';
         async function checkAppUpdate() {
             try {
                 const resp = await fetch('https://api.github.com/repos/Lixer666/whoop-pro-readiness/releases/latest');

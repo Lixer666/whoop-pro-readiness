@@ -162,3 +162,32 @@
     :cond_20
     return-void
 .end method
+
+.method private abandonStuckSessions()V
+    .registers 5
+    .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_25} :catch_27
+
+    :try_start_0
+    invoke-virtual {p0}, Landroid/app/Activity;->getPackageManager()Landroid/content/pm/PackageManager;
+    move-result-object v0
+    invoke-virtual {v0}, Landroid/content/pm/PackageManager;->getPackageInstaller()Landroid/content/pm/PackageInstaller;
+    move-result-object v0
+    invoke-virtual {v0}, Landroid/content/pm/PackageInstaller;->getMySessions()Ljava/util/List;
+    move-result-object v1
+    invoke-interface {v1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+    move-result-object v1
+    :goto_10
+    invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
+    move-result v2
+    if-eqz v2, :try_end_25
+    invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+    move-result-object v2
+    check-cast v2, Landroid/content/pm/PackageInstaller$SessionInfo;
+    invoke-virtual {v2}, Landroid/content/pm/PackageInstaller$SessionInfo;->getSessionId()I
+    move-result v2
+    invoke-virtual {v0, v2}, Landroid/content/pm/PackageInstaller;->abandonSession(I)V
+    goto :goto_10
+    :try_end_25
+    :catch_27
+    return-void
+.end method
