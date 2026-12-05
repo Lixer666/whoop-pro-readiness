@@ -77,7 +77,7 @@
     const-class v1, Lcom/whoop/fitness/analyzer/MainActivity;
     invoke-direct {v0, p0, v1}, Landroid/content/Intent;-><init>(Landroid/content/Context;Ljava/lang/Class;)V
     const/4 v1, 0x0
-    const/high16 v3, 0x4000000
+    const/high16 v3, 0xc000000
     invoke-static {p0, v1, v0, v3}, Landroid/app/PendingIntent;->getActivity(Landroid/content/Context;ILandroid/content/Intent;I)Landroid/app/PendingIntent;
     move-result-object v0
     const-string v4, "widget_root"
@@ -218,6 +218,58 @@
     invoke-virtual {v2, v0, v3}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
 
     :cond_push
+    invoke-virtual {v0}, Ljava/lang/String;->length()I
+    move-result v1
+    if-gtz v1, :cond_done_update
+
+    invoke-static {}, Lcom/whoop/fitness/analyzer/StorageHelper;->getBridgeDbJson()Ljava/lang/String;
+    move-result-object v0
+    invoke-virtual {v0}, Ljava/lang/String;->length()I
+    move-result v1
+    if-lez v1, :cond_done_update
+
+    new-instance v1, Lorg/json/JSONObject;
+    invoke-direct {v1, v0}, Lorg/json/JSONObject;-><init>(Ljava/lang/String;)V
+
+    const-string v0, "w_sleep"
+    invoke-static {p0, v0, v5}, Lcom/whoop/fitness/analyzer/WhoopWidgetProvider;->id(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v0
+    new-instance v3, Ljava/lang/StringBuilder;
+    invoke-direct {v3}, Ljava/lang/StringBuilder;-><init>()V
+    const-string v4, "Сон "
+    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    const-string v4, "sleep_hrs"
+    invoke-virtual {v1, v4}, Lorg/json/JSONObject;->optInt(Ljava/lang/String;)I
+    move-result v4
+    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    const-string v4, "г"
+    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v3}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    move-result-object v3
+    invoke-virtual {v2, v0, v3}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
+
+    const-string v0, "w_steps"
+    invoke-static {p0, v0, v5}, Lcom/whoop/fitness/analyzer/WhoopWidgetProvider;->id(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v0
+    new-instance v3, Ljava/lang/StringBuilder;
+    invoke-direct {v3}, Ljava/lang/StringBuilder;-><init>()V
+    const-string v4, "Кроки "
+    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    const-string v4, "steps"
+    invoke-virtual {v1, v4}, Lorg/json/JSONObject;->optInt(Ljava/lang/String;)I
+    move-result v4
+    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+    invoke-virtual {v3}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    move-result-object v3
+    invoke-virtual {v2, v0, v3}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
+
+    const-string v0, "w_plan"
+    invoke-static {p0, v0, v5}, Lcom/whoop/fitness/analyzer/WhoopWidgetProvider;->id(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)I
+    move-result v0
+    const-string v3, "БД зчитана • Натисніть для деталей"
+    invoke-virtual {v2, v0, v3}, Landroid/widget/RemoteViews;->setTextViewText(ILjava/lang/CharSequence;)V
+
+    :cond_done_update
     invoke-virtual {p1, p2, v2}, Landroid/appwidget/AppWidgetManager;->updateAppWidget(ILandroid/widget/RemoteViews;)V
     :try_end_b0
     .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_b0} :catch_b2
