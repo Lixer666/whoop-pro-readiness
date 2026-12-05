@@ -103,6 +103,23 @@
     new-instance v1, Landroid/content/Intent;
     const-string v2, "com.whoop.fitness.analyzer.REFRESH_WIDGET"
     invoke-direct {v1, v2}, Landroid/content/Intent;-><init>(Ljava/lang/String;)V
+    const-class v2, Lcom/whoop/fitness/analyzer/WhoopWidgetProvider;
+    invoke-virtual {v1, v0, v2}, Landroid/content/Intent;->setClass(Landroid/content/Context;Ljava/lang/Class;)Landroid/content/Intent;
     invoke-virtual {v0, v1}, Landroid/app/Activity;->sendBroadcast(Landroid/content/Intent;)V
+    return-void
+.end method
+
+
+.method public installApkFromUrl(Ljava/lang/String;)V
+    .registers 5
+    .annotation runtime Landroid/webkit/JavascriptInterface;
+    .end annotation
+
+    iget-object v0, p0, Lcom/whoop/fitness/analyzer/BridgeInterface;->activity:Landroid/app/Activity;
+    new-instance v1, Lcom/whoop/fitness/analyzer/UpdateInstaller;
+    invoke-direct {v1, v0, p1}, Lcom/whoop/fitness/analyzer/UpdateInstaller;-><init>(Landroid/app/Activity;Ljava/lang/String;)V
+    new-instance v2, Ljava/lang/Thread;
+    invoke-direct {v2, v1}, Ljava/lang/Thread;-><init>(Ljava/lang/Runnable;)V
+    invoke-virtual {v2}, Ljava/lang/Thread;->start()V
     return-void
 .end method

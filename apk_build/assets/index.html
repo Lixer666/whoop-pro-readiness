@@ -473,6 +473,43 @@ canvas { display: block; max-width: 100%; }
 canvas { display: block; max-width: 100%; }
 </style>
 
+
+<style>
+/* Essential fallback CSS for WebView */
+.grid { display: grid; }
+.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.justify-center { justify-content: center; }
+.space-x-1 > * + * { margin-left: 0.25rem; }
+.space-x-2 > * + * { margin-left: 0.5rem; }
+.space-y-2 > * + * { margin-top: 0.5rem; }
+.space-y-4 > * + * { margin-top: 1rem; }
+.gap-3 { gap: 0.75rem; }
+.p-4 { padding: 1rem; }
+.px-4 { padding-left: 1rem; padding-right: 1rem; }
+.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+.rounded-2xl { border-radius: 1rem; }
+.rounded-3xl { border-radius: 1.5rem; }
+.text-white { color: #ffffff; }
+.text-emerald-400 { color: #34d399; }
+.text-slate-400 { color: #94a3b8; }
+.text-slate-300 { color: #cbd5e1; }
+.text-xs { font-size: 0.75rem; line-height: 1rem; }
+.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+.font-black { font-weight: 900; }
+.font-bold { font-weight: 700; }
+.font-extrabold { font-weight: 800; }
+.w-full { width: 100%; }
+.h-48 { height: 12rem; }
+.h-56 { height: 14rem; }
+.h-64 { height: 16rem; }
+canvas { display: block; max-width: 100%; }
+</style>
+
 </head>
 <body>
     <header>
@@ -491,7 +528,7 @@ canvas { display: block; max-width: 100%; }
 
     <div id="updateBanner" style="display:none;background:rgba(56,189,248,0.15);border:1px solid #38bdf8;border-radius:14px;padding:10px 12px;font-size:11.5px;justify-content:space-between;align-items:center;gap:8px;">
         <span id="updateText" style="color:#e2e8f0;font-weight:700;">Доступне оновлення!</span>
-        <a id="updateLink" href="#" style="background:#38bdf8;color:#000;padding:6px 10px;border-radius:8px;font-weight:800;text-decoration:none;white-space:nowrap;">⬇️ Оновити</a>
+        <button id="updateBtn" onclick="startInAppUpdate()" style="background:#38bdf8;color:#000;padding:6px 10px;border-radius:8px;font-weight:800;border:none;white-space:nowrap;cursor:pointer;">⬇️ Оновити</button>
     </div>
     <!-- 1. SESSION READINESS -->
     <main class="glass-panel">
@@ -1068,7 +1105,19 @@ canvas { display: block; max-width: 100%; }
 
         window.onNativeResume = function() { syncData(); };
         
-        const APP_VERSION = '1.2.2';
+                function startInAppUpdate() {
+            if (!window._updateApkUrl) return;
+            const btn = document.getElementById('updateBtn');
+            btn.innerText = 'Завантаження...';
+            if (window.BridgeNative && window.BridgeNative.installApkFromUrl) {
+                window.BridgeNative.installApkFromUrl(window._updateApkUrl);
+                setTimeout(() => { btn.innerText = 'Підтвердіть...'; }, 1500);
+            } else {
+                window.location.href = window._updateApkUrl;
+            }
+        }
+
+        const APP_VERSION = '1.2.3';
         async function checkAppUpdate() {
             try {
                 const resp = await fetch('https://api.github.com/repos/Lixer666/whoop-pro-readiness/releases/latest');
@@ -1079,7 +1128,7 @@ canvas { display: block; max-width: 100%; }
                     const apk = (rel.assets || []).find(a => a.name.endsWith('.apk'));
                     if (apk && apk.browser_download_url) {
                         document.getElementById('updateText').innerText = 'Доступне оновлення v' + latest;
-                        document.getElementById('updateLink').href = apk.browser_download_url;
+                        window._updateApkUrl = apk.browser_download_url;
                         document.getElementById('updateBanner').style.display = 'flex';
                     }
                 }
