@@ -34,7 +34,10 @@
 
 .method protected onCreate(Landroid/os/Bundle;)V
     .registers 8
+    .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_create} :catch_create
     invoke-super {p0, p1}, Landroid/app/Activity;->onCreate(Landroid/os/Bundle;)V
+    :try_start_0
+    invoke-direct {p0}, Lcom/whoop/fitness/analyzer/MainActivity;->abandonStuckSessions()V
 
     invoke-direct {p0}, Lcom/whoop/fitness/analyzer/MainActivity;->checkStoragePermission()V
 
@@ -66,6 +69,22 @@
     invoke-virtual {v0, v5}, Landroid/webkit/WebView;->loadUrl(Ljava/lang/String;)V
 
     invoke-virtual {p0, v0}, Landroid/app/Activity;->setContentView(Landroid/view/View;)V
+    return-void
+    :try_end_create
+    return-void
+
+    :catch_create
+    move-exception v0
+    new-instance v1, Landroid/widget/TextView;
+    invoke-direct {v1, p0}, Landroid/widget/TextView;-><init>(Landroid/content/Context;)V
+    invoke-virtual {v0}, Ljava/lang/Throwable;->toString()Ljava/lang/String;
+    move-result-object v0
+    invoke-virtual {v1, v0}, Landroid/widget/TextView;->setText(Ljava/lang/CharSequence;)V
+    const/4 v0, -0x1
+    invoke-virtual {v1, v0}, Landroid/widget/TextView;->setTextColor(I)V
+    const/high16 v0, -0x1000000
+    invoke-virtual {v1, v0}, Landroid/widget/TextView;->setBackgroundColor(I)V
+    invoke-virtual {p0, v1}, Landroid/app/Activity;->setContentView(Landroid/view/View;)V
     return-void
 .end method
 
