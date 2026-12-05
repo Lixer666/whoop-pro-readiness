@@ -5,7 +5,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="@drawable/widget_bg_rounded"
-    android:padding="12dp">
+    android:padding="8dp">
 
     <!-- Top Row: Readiness % + File Timestamp + Refresh -->
     <LinearLayout
@@ -20,7 +20,7 @@
             android:layout_height="wrap_content"
             android:text="--%"
             android:textColor="#34D399"
-            android:textSize="28sp"
+            android:textSize="22sp"
             android:textStyle="bold" />
 
         <LinearLayout
@@ -44,7 +44,7 @@
                 android:layout_height="wrap_content"
                 android:text="Файл: --"
                 android:textColor="#CBD5E1"
-                android:textSize="11sp" />
+                android:textSize="10sp" />
         </LinearLayout>
 
         <TextView
@@ -64,9 +64,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="4dp"
         android:background="#161B22"
-        android:padding="6dp">
+        android:padding="4dp">
 
         <TextView
             android:id="@+id/w_cns"
@@ -76,7 +76,7 @@
             android:gravity="center"
             android:text="ЦНС --%"
             android:textColor="#E2E8F0"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:textStyle="bold" />
 
         <TextView
@@ -87,7 +87,7 @@
             android:gravity="center"
             android:text="Сон --г"
             android:textColor="#E2E8F0"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:textStyle="bold" />
 
         <TextView
@@ -98,7 +98,7 @@
             android:gravity="center"
             android:text="Стрес --"
             android:textColor="#E2E8F0"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:textStyle="bold" />
 
         <TextView
@@ -109,7 +109,7 @@
             android:gravity="center"
             android:text="Кроки --"
             android:textColor="#E2E8F0"
-            android:textSize="11sp"
+            android:textSize="10sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -118,7 +118,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:layout_marginTop="8dp">
+        android:layout_marginTop="4dp">
 
         <TextView
             android:id="@+id/w_pull_label"
@@ -126,16 +126,16 @@
             android:layout_height="wrap_content"
             android:text="PULL (Спина/Біцепс) • --% • 0/2 тижд."
             android:textColor="#CBD5E1"
-            android:textSize="10.5sp" />
+            android:textSize="9.5sp" />
         <ProgressBar
             android:id="@+id/w_pull_bar"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
-            android:layout_height="6dp"
+            android:layout_height="4dp"
             android:max="100"
             android:progress="0"
             android:progressTint="#38BDF8"
-            android:layout_marginBottom="4dp" />
+            android:layout_marginBottom="2dp" />
 
         <TextView
             android:id="@+id/w_push_label"
@@ -143,16 +143,16 @@
             android:layout_height="wrap_content"
             android:text="PUSH (Груди/Дельти/Трицепс) • --% • 0/2 тижд."
             android:textColor="#CBD5E1"
-            android:textSize="10.5sp" />
+            android:textSize="9.5sp" />
         <ProgressBar
             android:id="@+id/w_push_bar"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
-            android:layout_height="6dp"
+            android:layout_height="4dp"
             android:max="100"
             android:progress="0"
             android:progressTint="#FBBF24"
-            android:layout_marginBottom="4dp" />
+            android:layout_marginBottom="2dp" />
 
         <TextView
             android:id="@+id/w_legs_label"
@@ -160,12 +160,12 @@
             android:layout_height="wrap_content"
             android:text="LEGS (Ноги/Кор) • --% • 0/2 тижд."
             android:textColor="#CBD5E1"
-            android:textSize="10.5sp" />
+            android:textSize="9.5sp" />
         <ProgressBar
             android:id="@+id/w_legs_bar"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
-            android:layout_height="6dp"
+            android:layout_height="4dp"
             android:max="100"
             android:progress="0"
             android:progressTint="#A78BFA" />
@@ -176,13 +176,13 @@
         android:id="@+id/w_plan"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="4dp"
         android:background="#1E293B"
-        android:padding="6dp"
+        android:padding="4dp"
         android:gravity="center"
         android:text="Сьогодні: Очікування синхронізації..."
         android:textColor="#34D399"
-        android:textSize="11.5sp"
+        android:textSize="10.5sp"
         android:textStyle="bold" />
 
 </LinearLayout>
