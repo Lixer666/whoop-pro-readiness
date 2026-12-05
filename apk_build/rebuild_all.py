@@ -80,6 +80,35 @@ with open(os.path.join(SRC_DIR, "index.html"), "w") as f:
 
 print("Assets prepared.")
 
+# Compile Java -> classes.dex via javac + d8
+JAVA_SRC = os.path.join(SRC_DIR, "java_src")
+CLASSES_DIR = os.path.join(BUILD_DIR, "java_classes")
+if os.path.exists(CLASSES_DIR):
+    shutil.rmtree(CLASSES_DIR)
+os.makedirs(CLASSES_DIR, exist_ok=True)
+java_files = []
+for root_d, _, files in os.walk(JAVA_SRC):
+    for fn in files:
+        if fn.endswith(".java"):
+            java_files.append(os.path.join(root_d, fn))
+subprocess.check_call([
+    "javac", "-source", "1.8", "-target", "1.8",
+    "-bootclasspath", "/usr/lib/android-sdk/platforms/android-34/android.jar",
+    "-d", CLASSES_DIR
+] + java_files)
+class_files = []
+for root_d, _, files in os.walk(CLASSES_DIR):
+    for fn in files:
+        if fn.endswith(".class"):
+            class_files.append(os.path.join(root_d, fn))
+subprocess.check_call([
+    "d8", "--min-api", "26",
+    "--lib", "/usr/lib/android-sdk/platforms/android-34/android.jar",
+    "--output", BUILD_DIR
+] + class_files)
+print("Compiled classes.dex from Java!")
+
+
 # Rebuild APK
 unaligned_apk = os.path.join(BUILD_DIR, "app-unaligned.apk")
 if os.path.exists(unaligned_apk):

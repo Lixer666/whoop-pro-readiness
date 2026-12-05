@@ -86,28 +86,25 @@ def check_smali():
 
 
 def check_adb():
-    try:
-        out = subprocess.check_output(["adb", "devices"], text=True, stderr=subprocess.STDOUT)
-    except Exception:
-        print("SKIP: adb not available or no device connected.")
-        return True
-
+    out = subprocess.check_output(["adb", "devices"], text=True, stderr=subprocess.STDOUT)
     devices = [l for l in out.splitlines()[1:] if l.strip().endswith("device")]
     if not devices:
-        print("SKIP: No active adb device connected.")
-        return True
+        print("FAILED: No authorized adb device connected! (Allow USB debugging on phone)")
+        return False
 
     print(f"Found adb device: {devices[0]}. Installing & testing...")
     subprocess.check_call(["adb", "install", "-r", APK_PATH])
     subprocess.check_call(["adb", "logcat", "-c"])
     subprocess.check_call(["adb", "shell", "am", "start", "-n", "com.whoop.fitness.analyzer/.MainActivity"])
-    time.sleep(3)
-    logs = subprocess.check_output(["adb", "logcat", "-d"], text=True, errors="ignore")
-    for err in ("FATAL EXCEPTION", "NoSuchMethodError", "VerifyError"):
-        if err in logs and "com.whoop.fitness.analyzer" in logs:
-            print(f"FAILED: Found {err} in adb logcat!")
+    time.sleep(5)
+    subprocess.check_call(["adb", "shell", "am", "broadcast", "-a", "com.whoop.fitness.analyzer.REFRESH_WIDGET", "-n", "com.whoop.fitness.analyzer/.WhoopWidgetProvider"])
+    time.sleep(2)
+    logs = subprocess.check_output(["adb", "logcat", "-d", "-s", "AndroidRuntime:E", "WhoopWidgetProvider:E", "System.err:W"], text=True, errors="ignore")
+    for err in ("FATAL EXCEPTION", "NoSuchMethodError", "VerifyError", "WhoopWidgetProvider"):
+        if err in logs:
+            print(f"FAILED: Found {err} in adb logcat!\n{logs}")
             return False
-    print("OK: adb runtime launch check passed.")
+    print("OK: adb runtime launch & widget broadcast check passed. Clean logcat!")
     return True
 
 
