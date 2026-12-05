@@ -91,11 +91,13 @@
     return-object v0
 .end method
 
-.method public updateWidgetSnapshot(Ljava/lang/String;)V
+.method public updateWidgetSnapshot(Ljava/lang/String;)Ljava/lang/String;
     .registers 5
     .annotation runtime Landroid/webkit/JavascriptInterface;
     .end annotation
+    .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_20} :catch_22
 
+    :try_start_0
     iget-object v0, p0, Lcom/whoop/fitness/analyzer/BridgeInterface;->activity:Landroid/app/Activity;
     const-string v1, "widget_snapshot"
     invoke-static {v0, v1, p1}, Lcom/whoop/fitness/analyzer/StorageHelper;->savePref(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;)V
@@ -106,7 +108,22 @@
     const-class v2, Lcom/whoop/fitness/analyzer/WhoopWidgetProvider;
     invoke-virtual {v1, v0, v2}, Landroid/content/Intent;->setClass(Landroid/content/Context;Ljava/lang/Class;)Landroid/content/Intent;
     invoke-virtual {v0, v1}, Landroid/app/Activity;->sendBroadcast(Landroid/content/Intent;)V
-    return-void
+    const-string v0, "OK"
+    return-object v0
+    :try_end_20
+
+    :catch_22
+    move-exception v0
+    new-instance v1, Ljava/lang/StringBuilder;
+    invoke-direct {v1}, Ljava/lang/StringBuilder;-><init>()V
+    const-string v2, "ERR: "
+    invoke-virtual {v1, v2}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v0}, Ljava/lang/Throwable;->toString()Ljava/lang/String;
+    move-result-object v0
+    invoke-virtual {v1, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v1}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    move-result-object v0
+    return-object v0
 .end method
 
 
