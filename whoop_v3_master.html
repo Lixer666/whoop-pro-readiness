@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="uk" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WHOOP 5.0 Medical Command & High-Contrast Intelligence | Huawei Band 10</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #080b10;
+            color: #f1f5f9;
+        }
+        .font-mono-num {
+            font-family: 'JetBrains Mono', monospace;
+            font-feature-settings: "tnum";
+            font-variant-numeric: tabular-nums;
+        }
+        .whoop-panel {
+            background: linear-gradient(155deg, #121722 0%, #0a0d13 100%);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 28px;
+            box-shadow: 0 15px 35px -10px rgba(0, 0, 0, 0.7);
+        }
+        .whoop-glow-green {
+            box-shadow: 0 0 35px -10px rgba(16, 185, 129, 0.25);
+            border-color: rgba(16, 185, 129, 0.3);
+        }
+        .whoop-glow-amber {
+            box-shadow: 0 0 35px -10px rgba(245, 158, 11, 0.25);
+            border-color: rgba(245, 158, 11, 0.3);
+        }
+        .tab-btn.active {
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+            border-bottom: 2px solid #10b981;
+        }
+        .view-section {
+            display: none;
+        }
+        .view-section.active {
+            display: block;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-24 antialiased selection:bg-emerald-500 selection:text-black">
+
+    <!-- Header -->
+    <header class="border-b border-white/5 sticky top-0 z-50 bg-[#080b10]/95 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3.5">
+                <div class="w-9 h-9 rounded-2xl bg-gradient-to-tr from-emerald-500 via-teal-400 to-cyan-300 flex items-center justify-center font-black text-black text-base shadow-lg shadow-emerald-500/20">
+                    W
+                </div>
+                <div>
+                    <div class="flex items-center space-x-2">
+                        <span class="font-extrabold text-base tracking-wider text-white">WHOOP <span class="text-emerald-400 font-medium">NEURAL COMMAND</span></span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">HUAWEI BAND 10 SYNC</span>
+                    </div>
+                    <span class="text-[10px] text-slate-400 block">Атлет: <strong>19.8 років</strong> (30.01.2007) | Max HR: <strong>200 bpm</strong></span>
+                </div>
+            </div>
+
+            <!-- Health Quick Badge -->
+            <div class="flex items-center space-x-3 text-xs">
+                <div class="hidden sm:flex items-center space-x-2 bg-emerald-500/10 px-3 py-1 rounded-xl border border-emerald-500/20 text-emerald-400 font-bold">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>100% СИНУСОВИЙ РИТМ (БЕЗ ЗАГРОЗ)</span>
+                </div>
+                <div class="font-mono-num text-xs bg-white/5 px-3 py-1 rounded-xl border border-white/5 text-slate-300">
+                    🔋 53%
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Navigation Tabs Bar -->
+    <div class="border-b border-white/5 bg-[#0e131c] sticky top-16 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 flex space-x-2 overflow-x-auto py-2 text-xs font-bold text-slate-400">
+            <button onclick="switchTab('pane-overview')" id="tab-btn-overview" class="tab-btn active px-4 py-2.5 rounded-xl transition flex items-center space-x-2">
+                <span>🎯</span>
+                <span>Загальний Дашборд (Overview)</span>
+            </button>
+            <button onclick="switchTab('pane-workout')" id="tab-btn-workout" class="tab-btn px-4 py-2.5 rounded-xl transition flex items-center space-x-2">
+                <span>🏋️</span>
+                <span>Тренування & Strength Hub</span>
+            </button>
+            <button onclick="switchTab('pane-sleep')" id="tab-btn-sleep" class="tab-btn px-4 py-2.5 rounded-xl transition flex items-center space-x-2">
+                <span>💤</span>
+                <span>Контрастний Сон & Пульс</span>
+            </button>
+            <button onclick="switchTab('pane-threats')" id="tab-btn-threats" class="tab-btn px-4 py-2.5 rounded-xl transition flex items-center space-x-2">
+                <span>🩺</span>
+                <span>Здоров'я & Монітор Загроз</span>
+            </button>
+            <button onclick="switchTab('pane-stress')" id="tab-btn-stress" class="tab-btn px-4 py-2.5 rounded-xl transition flex items-center space-x-2">
+                <span>⚡</span>
+                <span>Stress Monitor (1:1)</span>
+            </button>
+            <button onclick="switchTab('pane-cardio')" id="tab-btn-cardio" class="tab-btn px-4 py-2.5 rounded-xl transition flex items-center space-x-2">
+                <span>🫀</span>
+                <span>Кардіологія & ЕКГ</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- MAIN VIEWS CONTAINER -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 space-y-8">
+
+        <!-- ========================================================================= -->
+        <!-- 1. TAB: GENERAL DASHBOARD (Overview) -->
+        <!-- ========================================================================= -->
+        <div id="pane-overview" class="view-section active space-y-6">
+            
+            <div class="p-6 rounded-3xl whoop-panel whoop-glow-green flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div class="flex items-center space-x-4">
+                    <div class="w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-3xl">
+                        🛡️
+                    </div>
+                    <div>
+                        <div class="flex items-center space-x-2">
+                            <span class="text-xs font-black uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400">ЗАГАЛЬНИЙ СТАН</span>
+                            <span class="text-xs text-slate-400">Індекс готовності: <strong class="text-white font-mono-num">94 / 100</strong></span>
+                        </div>
+                        <h2 class="text-xl font-extrabold text-white mt-1">ВІДМІННО: ОРГАНІЗМ У ЗЕЛЕНІЙ ЗОНІ</h2>
+                        <p class="text-xs text-slate-300 mt-1 max-w-3xl leading-relaxed">
+                            Жодних загроз для серцево-судинної системи чи ЦНС не виявлено. Тренування пройшло ефективно, відновлення повне. Єдиний фокус — доспати 1 годину для максимального росту м'язів.
+                        </p>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <span class="text-xs text-slate-400 block">Ризик аритмії:</span>
+                    <span class="text-sm font-bold text-emerald-400 font-mono-num">0% (ВІДСУТНІЙ)</span>
+                </div>
+            </div>
+
+            <!-- 4 Pillars -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                <div class="whoop-panel p-5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">ВІДНОВЛЕННЯ</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 font-bold">GREEN</span>
+                    </div>
+                    <div class="flex items-baseline space-x-2">
+                        <span class="text-4xl font-black text-white font-mono-num">92%</span>
+                        <span class="text-xs text-emerald-400 font-bold">HRV: 77 ms</span>
+                    </div>
+                    <div class="h-2 w-full bg-slate-800 rounded-full overflow-hidden">
+                        <div style="width: 92%;" class="bg-emerald-400 h-full"></div>
+                    </div>
+                    <p class="text-[11px] text-slate-400">ЦНС регенерувала. RHR: <strong>50 bpm</strong> (на 1 bpm нижче норми).</p>
+                </div>
+
+                <div class="whoop-panel p-5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-blue-400">STRAIN</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 font-bold">В ЗОНІ</span>
+                    </div>
+                    <div class="flex items-baseline space-x-2">
+                        <span class="text-4xl font-black text-white font-mono-num">14.8</span>
+                        <span class="text-xs text-slate-400 font-bold">/ 21.0</span>
+                    </div>
+                    <div class="h-2 w-full bg-slate-800 rounded-full overflow-hidden">
+                        <div style="width: 70%;" class="bg-blue-500 h-full"></div>
+                    </div>
+                    <p class="text-[11px] text-slate-400">Зал (70 хв, 399 ккал). <strong>64% м'язове</strong> / 36% кардіо.</p>
+                </div>
+
+                <div class="whoop-panel p-5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-purple-400">СОН</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 font-bold">87%</span>
+                    </div>
+                    <div class="flex items-baseline space-x-2">
+                        <span class="text-3xl font-black text-white font-mono-num">7г 25хв</span>
+                        <span class="text-xs text-slate-400">з 8г 34хв</span>
+                    </div>
+                    <div class="h-2 w-full bg-slate-800 rounded-full overflow-hidden">
+                        <div style="width: 87%;" class="bg-purple-500 h-full"></div>
+                    </div>
+                    <p class="text-[11px] text-slate-400">Глибокий: <strong>64 хв</strong>. Борг сну: <strong class="text-amber-400">1г 09хв</strong>.</p>
+                </div>
+
+                <div class="whoop-panel p-5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-sky-400">СТРЕС</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 font-bold">1.6 MEDIUM</span>
+                    </div>
+                    <div class="flex items-baseline space-x-2">
+                        <span class="text-4xl font-black text-white font-mono-num">1.6</span>
+                        <span class="text-xs text-emerald-400 font-bold">Аритмії: 0%</span>
+                    </div>
+                    <div class="h-2 w-full bg-slate-800 rounded-full overflow-hidden">
+                        <div style="width: 53%;" class="bg-gradient-to-r from-sky-400 to-emerald-400 h-full"></div>
+                    </div>
+                    <p class="text-[11px] text-slate-400">Симпато-вагальний баланс: <strong>0.82</strong> (домінує парасимпатика).</p>
+                </div>
+            </div>
+
+            <!-- Overview 24h Dual Axis Chart -->
+            <div class="whoop-panel p-6 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 block">ДОБОВА ДИНАМІКА: ПУЛЬС + КРОКИ</span>
+                        <h3 class="text-base font-bold text-white mt-0.5">Пульсовий трек (bpm) + Накопичення кроків за добу</h3>
+                    </div>
+                    <div class="flex items-center space-x-4 text-xs font-mono-num">
+                        <span class="flex items-center space-x-1.5"><span class="w-3 h-3 rounded bg-emerald-400"></span><span class="text-slate-300">Пульс (bpm)</span></span>
+                        <span class="flex items-center space-x-1.5"><span class="w-3 h-3 rounded bg-sky-400"></span><span class="text-slate-300">Кроки (кумулятивно)</span></span>
+                    </div>
+                </div>
+                <div class="h-64 w-full">
+                    <canvas id="overviewDualChart"></canvas>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- 2. TAB: WORKOUT & STRENGTH HUB (Глибока аналітика залу) -->
+        <!-- ========================================================================= -->
+        <div id="pane-workout" class="view-section space-y-6">
+            
+            <!-- Workout Header Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="whoop-panel p-5">
+                    <span class="text-xs text-slate-400 block">Тривалість & Калорії</span>
+                    <span class="text-3xl font-black text-white font-mono-num mt-1 block">69.8 <span class="text-xs text-slate-400 font-normal">хв</span></span>
+                    <span class="text-xs text-amber-400 font-bold block mt-1">● 399 ккал + 47.9 EPOC</span>
+                </div>
+                <div class="whoop-panel p-5">
+                    <span class="text-xs text-slate-400 block">Пульс (Мін / Сер / Макс)</span>
+                    <span class="text-3xl font-black text-emerald-400 font-mono-num mt-1 block">110.1 <span class="text-xs text-slate-400 font-normal">bpm</span></span>
+                    <span class="text-xs text-slate-400 font-semibold block mt-1">Мін: 88 | Пік: 127 bpm</span>
+                </div>
+                <div class="whoop-panel p-5">
+                    <span class="text-xs text-slate-400 block">Виявлено силових сетів</span>
+                    <span class="text-3xl font-black text-white font-mono-num mt-1 block">15 <span class="text-xs text-slate-400 font-normal">підходів</span></span>
+                    <span class="text-xs text-emerald-400 font-semibold block mt-1">● Піки напруги &gt;115 bpm</span>
+                </div>
+                <div class="whoop-panel p-5">
+                    <span class="text-xs text-slate-400 block">Анаболічне вікно (MPS)</span>
+                    <span class="text-3xl font-black text-sky-400 font-mono-num mt-1 block">48 <span class="text-xs text-slate-400 font-normal">годин</span></span>
+                    <span class="text-xs text-sky-400 font-semibold block mt-1">● Активний синтез білка</span>
+                </div>
+            </div>
+
+            <!-- Chart 1: Dual Axis HR (Left) + Cumulative Day Strain (Right) -->
+            <div class="whoop-panel p-6 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-400 block">ГРАФІК 1: ДВОВІСЬОВА КРИВА ПУЛЬСУ ТА КУМУЛЯТИВНОГО STRAIN</span>
+                        <h3 class="text-lg font-bold text-white mt-0.5">Пульс під час сетів (ліва вісь) + Накопичення балу Strain (права вісь)</h3>
+                    </div>
+                    <div class="flex items-center space-x-4 text-xs font-mono-num">
+                        <span class="flex items-center space-x-1.5"><span class="w-3 h-3 rounded bg-amber-400"></span><span class="text-slate-300">Пульс (ліва вісь, bpm)</span></span>
+                        <span class="flex items-center space-x-1.5"><span class="w-3 h-3 rounded bg-red-400"></span><span class="text-slate-300">Накопичений Strain (права вісь, 0-15)</span></span>
+                    </div>
+                </div>
+
+                <div class="h-64 w-full">
+                    <canvas id="workoutStrainDualChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Chart 2: Aerobic vs Anaerobic Power Split -->
+            <div class="whoop-panel p-6 space-y-3">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-sky-400 block">ГРАФІК 2: АЕРОБНИЙ VS АНАЕРОБНИЙ ЕНЕРГЕТИЧНИЙ ВКЛАД</span>
+                        <h3 class="text-lg font-bold text-white mt-0.5">Співвідношення кисневого відновлення між сетами та гліколітичного спалаху</h3>
+                    </div>
+                    <div class="flex items-center space-x-4 text-xs font-mono-num">
+                        <span class="flex items-center space-x-1.5"><span class="w-3 h-3 rounded bg-teal-400"></span><span class="text-slate-300">Аеробна база (%)</span></span>
+                        <span class="flex items-center space-x-1.5"><span class="w-3 h-3 rounded bg-rose-500"></span><span class="text-slate-300">Анаеробний спалах під час підйому (%)</span></span>
+                    </div>
+                </div>
+
+                <div class="h-56 w-full">
+                    <canvas id="workoutPowerChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Strength Trainer Breakdown & Zone Clocks -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                
+                <!-- Muscular Load Progress Box -->
+                <div class="whoop-panel p-6 space-y-4">
+                    <span class="text-xs font-bold uppercase tracking-wider text-amber-400 block">WHOOP MUSCULAR LOAD ENGINE (М'ЯЗОВИЙ СТРЕС)</span>
+                    <div class="space-y-2">
+                        <div class="flex justify-between text-xs font-bold">
+                            <span class="text-amber-400">М'язове навантаження (Механічний стрес): 64%</span>
+                            <span class="text-blue-400">Кардіо-навантаження: 36%</span>
+                        </div>
+                        <div class="h-4 w-full bg-slate-800 rounded-full flex overflow-hidden">
+                            <div style="width: 64%;" class="bg-amber-400 h-full"></div>
+                            <div style="width: 36%;" class="bg-blue-500 h-full"></div>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        Алгоритм оцінює не лише серцевий ритм, а й ексцентричний мікротравматизм волокон. Це гарантує, що важкі присідання чи жими зараховуються як повноцінний стимул для росту маси, навіть коли пульс у паузах опускався до 88 bpm.
+                    </p>
+                </div>
+
+                <!-- Heart Rate Zones exact time -->
+                <div class="whoop-panel p-6 space-y-3">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block">РОЗПОДІЛ ПУЛЬСОВИХ ЗОН НА ТРЕНУВАННІ</span>
+                    <div class="grid grid-cols-4 gap-2 text-center text-xs">
+                        <div class="bg-slate-900/60 p-3 rounded-2xl border border-white/5">
+                            <span class="text-slate-400 block text-[10px]">Нижче 100</span>
+                            <span class="text-base font-bold text-white font-mono-num mt-1 block">7.5 хв</span>
+                            <span class="text-[10px] text-slate-500">Відпочинок</span>
+                        </div>
+                        <div class="bg-teal-950/20 p-3 rounded-2xl border border-teal-500/20">
+                            <span class="text-teal-400 block text-[10px]">100 - 120</span>
+                            <span class="text-base font-bold text-white font-mono-num mt-1 block">45.4 хв</span>
+                            <span class="text-[10px] text-teal-400">Підготовка</span>
+                        </div>
+                        <div class="bg-emerald-950/20 p-3 rounded-2xl border border-emerald-500/20">
+                            <span class="text-emerald-400 block text-[10px]">120 - 140</span>
+                            <span class="text-base font-bold text-white font-mono-num mt-1 block">10.5 хв</span>
+                            <span class="text-[10px] text-emerald-400">Робоча зона</span>
+                        </div>
+                        <div class="bg-amber-950/20 p-3 rounded-2xl border border-amber-500/20">
+                            <span class="text-amber-400 block text-[10px]">140 - 160</span>
+                            <span class="text-base font-bold text-white font-mono-num mt-1 block">0.0 хв</span>
+                            <span class="text-[10px] text-amber-400">Пікове кардіо</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Detected Sets Log -->
+            <div class="whoop-panel p-6 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h4 class="text-sm font-bold text-white uppercase tracking-wider">Журнал виявлених силових підходів (Сети з піковим навантаженням)</h4>
+                    <span class="text-xs text-amber-400 font-mono-num">Всього підходів: 15</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-3 text-xs">
+                    
+    <div class="bg-white/[0.02] p-3 rounded-2xl border border-white/5 space-y-1 text-center">
+        <div class="flex justify-between items-center text-[10px] text-slate-400">
+            <span>Сет #1</span>
+            <span class="text-amber-400 font-bold font-mono-num">18:07</span>
+        </div>
+        <span class="text-lg font-black text-white font-mono-num block">121 bpm</span>
+        <span class="text-[10px] text-emerald-400 font-semibold block">130 сек під навантаженням</span>
+    </div>
+    
+    <div class="bg-white/[0.02] p-3 rounded-2xl border border-white/5 space-y-1 text-center">
+        <div class="flex justify-between items-center text-[10px] text-slate-400">
+            <span>Сет #2</span>
+            <span class="text-amber-400 font-bold font-mono-num">18:13</span>
+        </div>
+        <span class="text-lg font-black text-white font-mono-num block">119 bpm</span>
+        <span class="text-[10px] text-emerald-400 font-semibold block">50 сек під навантаженням</span>
+    </div>
+    
+    <div class="bg-white/[0.02] p-3 rounded-2xl border border-white/5 space-y-1 text-center">
+        <div class="flex justify-between items-center text-[10px] text-slate-400">
+            <span>Сет #3</span>
+            <span class="text-amber-400 font-bold font-mono-num">18:18</span>
+        </div>
+        <span class="text-lg font-black text-white font-mono-num block">127 bpm</span>
+        <span class="text-[10px] text-emerald-400 font-semibold block">290 сек під навантаженням</span>
+    </div>
+    
+    <div class="bg-white/[0.02] p-3 rounded-2xl border border-white/5 space-y-1 text-center">
+        <div class="flex justify-between items-center text-[10px] text-slate-400">
+            <span>Сет #4</span>
+            <span class="text-amber-400 font-bold font-mono-num">18:24</span>
+        </div>
+        <span class="text-lg font-black text-white font-mono-num block">126 bpm</span>
+        <span class="text-[10px] text-emerald-400 font-semibold block">290 сек під навантаженням</span>
+    </div>
+    
+    <div class="bg-white/[0.02] p-3 rounded-2xl border border-white/5 space-y-1 text-center">
+        <div class="flex justify-between items-center text-[10px] text-slate-400">
+            <span>Сет #5</span>
+            <span class="text-amber-400 font-bold font-mono-num">18:30</span>
+        </div>
+        <span class="text-lg font-black text-white font-mono-num block">127 bpm</span>
+        <span class="text-[10px] text-emerald-400 font-semibold block">680 сек під навантаженням</span>
+    </div>
+    
+    <div class="bg-white/[0.02] p-3 rounded-2xl border border-white/5 space-y-1 text-center">
+        <div class="flex justify-between items-center text-[10px] text-slate-400">
+            <span>Сет #6</span>
+            <span class="text-amber-400 font-bold font-mono-num">18:53</span>
+        </div>
+        <span class="text-lg font-black text-white font-mono-num block">125 bpm</span>
+        <span class="text-[10px] text-emerald-400 font-semibold block">20 сек під навантаженням</span>
+    </div>
+    
+    <div class="bg-white/[0.02] p-3 rounded-2xl border border-white/5 space-y-1 text-center">
+        <div class="flex justify-between items-center text-[10px] text-slate-400">
+            <span>Сет #7</span>
+            <span class="text-amber-400 font-bold font-mono-num">18:54</span>
+        </div>
+        <span class="text-lg font-black text-white font-mono-num block">126 bpm</span>
+        <span class="text-[10px] text-emerald-400 font-semibold block">100 сек під навантаженням</span>
+    </div>
+    
+    <div class="bg-white/[0.02] p-3 rounded-2xl border border-white/5 space-y-1 text-center">
+        <div class="flex justify-between items-center text-[10px] text-slate-400">
+            <span>Сет #8</span>
+            <span class="text-amber-400 font-bold font-mono-num">18:56</span>
+        </div>
+        <span class="text-lg font-black text-white font-mono-num block">123 bpm</span>
+        <span class="text-[10px] text-emerald-400 font-semibold block">90 сек під навантаженням</span>
+    </div>
+    
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- 3. TAB: HIGH-CONTRAST SLEEP & DUAL-AXIS PULSE -->
+        <!-- ========================================================================= -->
+        <div id="pane-sleep" class="view-section space-y-6">
+            
+            <div class="whoop-panel p-6 space-y-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-purple-400 block">ВИСОКОКОНТРАСТНА ГІПНОГРАМА СНУ + НЕПЕРЕРВНИЙ НІЧНИЙ ПУЛЬС</span>
+                        <h3 class="text-lg font-bold text-white mt-0.5">Чітке розділення фаз REM та Легкого сну + точна лінія пульсу на правій осі</h3>
+                    </div>
+                    <!-- High-Contrast Color Legend -->
+                    <div class="flex flex-wrap items-center gap-3 text-xs font-bold">
+                        <span class="flex items-center space-x-1.5"><span class="w-3.5 h-3.5 rounded bg-[#8b5cf6]"></span><span class="text-[#8b5cf6]">Глибокий сон</span></span>
+                        <span class="flex items-center space-x-1.5"><span class="w-3.5 h-3.5 rounded bg-[#00e5ff]"></span><span class="text-[#00e5ff]">REM (Неоновий Cyan)</span></span>
+                        <span class="flex items-center space-x-1.5"><span class="w-3.5 h-3.5 rounded bg-[#334155]"></span><span class="text-slate-400">Легкий сон (Темний Slate)</span></span>
+                        <span class="flex items-center space-x-1.5"><span class="w-3.5 h-3.5 rounded bg-[#ff3366]"></span><span class="text-[#ff3366]">Пробудження</span></span>
+                        <span class="flex items-center space-x-1.5 ml-2 pl-2 border-l border-white/10"><span class="w-3.5 h-1.5 rounded bg-[#fbbf24]"></span><span class="text-[#fbbf24]">Пульс (bpm)</span></span>
+                    </div>
+                </div>
+
+                <!-- Canvas for Sleep Chart -->
+                <div class="h-72 w-full">
+                    <canvas id="highContrastSleepChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Sleep Metrics Grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div class="whoop-panel p-5 text-center">
+                    <span class="text-xs text-purple-400 font-bold block uppercase">Глибокий сон (SWS)</span>
+                    <span class="text-3xl font-black text-white font-mono-num mt-1 block">64 <span class="text-xs text-slate-400 font-normal">хв</span></span>
+                    <span class="text-[10px] text-purple-400 font-semibold block mt-1">Гормон росту: 52 хв</span>
+                </div>
+                <div class="whoop-panel p-5 text-center">
+                    <span class="text-xs text-[#00e5ff] font-bold block uppercase">Швидкий сон (REM)</span>
+                    <span class="text-3xl font-black text-white font-mono-num mt-1 block">68 <span class="text-xs text-slate-400 font-normal">хв</span></span>
+                    <span class="text-[10px] text-[#00e5ff] font-semibold block mt-1">ЦНС, моторика, пам'ять</span>
+                </div>
+                <div class="whoop-panel p-5 text-center">
+                    <span class="text-xs text-slate-400 font-bold block uppercase">Легкий сон</span>
+                    <span class="text-3xl font-black text-white font-mono-num mt-1 block">274 <span class="text-xs text-slate-400 font-normal">хв</span></span>
+                    <span class="text-[10px] text-slate-400 font-semibold block mt-1">Базовий відпочинок</span>
+                </div>
+                <div class="whoop-panel p-5 text-center">
+                    <span class="text-xs text-red-400 font-bold block uppercase">Борг сну (Debt)</span>
+                    <span class="text-3xl font-black text-red-400 font-mono-num mt-1 block">1г 09хв</span>
+                    <span class="text-[10px] text-red-400 font-semibold block mt-1">Потреба: 8г 34хв</span>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- 4. TAB: THREATS MONITOR -->
+        <!-- ========================================================================= -->
+        <div id="pane-threats" class="view-section space-y-6">
+            <div class="whoop-panel p-6 space-y-3">
+                <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 block">КЛІНІЧНИЙ СКАНЕР ОРГАНІЗМУ</span>
+                <h3 class="text-lg font-bold text-white">Монітор раннього виявлення загроз здоров'ю</h3>
+                <p class="text-xs text-slate-400 leading-relaxed">
+                    Постійний аналіз 5 фізіологічних контурів. Наразі всі показники перебувають у межах безпечної норми молодого атлета.
+                </p>
+            </div>
+
+            <!-- Threat cards list -->
+            <div class="space-y-4">
+                <div class="whoop-panel p-5 space-y-2">
+                    <div class="flex justify-between items-center border-b border-white/5 pb-2">
+                        <span class="font-bold text-white text-sm">Серцево-судинна (Аритмія & Ектопічні скорочення)</span>
+                        <span class="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-lg border border-emerald-500/20">БЕЗПЕЧНО</span>
+                    </div>
+                    <p class="text-xs text-slate-300">Виявлено 23 поодиноких ектопічних стрибків у стані спокою. Це доброякісна норма синусового ритму.</p>
+                </div>
+                <div class="whoop-panel p-5 space-y-2">
+                    <div class="flex justify-between items-center border-b border-white/5 pb-2">
+                        <span class="font-bold text-white text-sm">Дихальна система (Нічне Апное & SpO₂)</span>
+                        <span class="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-lg border border-emerald-500/20">БЕЗПЕЧНО</span>
+                    </div>
+                    <p class="text-xs text-slate-300">SpO₂ 98.1%, дихання 14 вдихів/хв (стабільно). Жодних ознак кисневого голодування тканин.</p>
+                </div>
+                <div class="whoop-panel p-5 space-y-2">
+                    <div class="flex justify-between items-center border-b border-white/5 pb-2">
+                        <span class="font-bold text-white text-sm">Вегетативна нервова система (Перетренованість)</span>
+                        <span class="text-xs font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-lg border border-emerald-500/20">ОПТИМАЛЬНО</span>
+                    </div>
+                    <p class="text-xs text-slate-300">HRV 77 ms при RHR 50 bpm. Баланс 0.82 свідчить про повну регенерацію симпатичної системи.</p>
+                </div>
+                <div class="whoop-panel p-5 space-y-2">
+                    <div class="flex justify-between items-center border-b border-white/5 pb-2">
+                        <span class="font-bold text-white text-sm">Метаболізм & Сон</span>
+                        <span class="text-xs font-bold text-amber-400 bg-amber-500/10 px-2.5 py-0.5 rounded-lg border border-amber-500/20">ДЕФІЦИТ СНУ 1г 09хв</span>
+                    </div>
+                    <p class="text-xs text-slate-300">Борг сну потребує компенсації сьогодні ввечері, щоб підтримати піковий анаболізм.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- 5. TAB: STRESS MONITOR (1:1) -->
+        <!-- ========================================================================= -->
+        <div id="pane-stress" class="view-section space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Authentic Whoop Gauge Box -->
+                <div class="lg:col-span-5 whoop-panel p-6 flex flex-col items-center justify-between text-center relative overflow-hidden">
+                    <div class="w-full flex items-center justify-between text-xs font-bold text-slate-400 mb-1">
+                        <span class="tracking-widest uppercase text-slate-300">STRESS MONITOR</span>
+                        <div class="w-6 h-6 rounded-full border border-slate-600 flex items-center justify-center text-slate-400 font-serif italic text-xs">i</div>
+                    </div>
+
+                    <div class="relative w-80 h-52 my-3 flex items-end justify-center">
+                        <svg class="w-80 h-52" viewBox="0 0 260 160">
+                            <defs>
+                                <linearGradient id="needlePillGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                                    <stop offset="0%" stop-color="#ffffff"/>
+                                    <stop offset="60%" stop-color="#ffffff"/>
+                                    <stop offset="100%" stop-color="rgba(255,255,255,0.0)"/>
+                                </linearGradient>
+                                <filter id="needleGlow" x="-20%" y="-20%" width="140%" height="140%">
+                                    <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000" flood-opacity="0.8"/>
+                                </filter>
+                            </defs>
+
+                            <path d="M 30 145 A 100 100 0 0 1 230 145" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="15" stroke-linecap="round"/>
+                            <path d="M 30 145 A 100 100 0 0 1 96 66" fill="none" stroke="#38bdf8" stroke-width="11" stroke-linecap="round"/>
+                            <path d="M 96 66 A 100 100 0 0 1 164 66" fill="none" stroke="#10b981" stroke-width="11"/>
+                            <path d="M 164 66 A 100 100 0 0 1 230 145" fill="none" stroke="#f59e0b" stroke-width="11" stroke-linecap="round"/>
+
+                            <g transform="translate(130, 145) rotate(6)" filter="url(#needleGlow)">
+                                <rect x="-4" y="-108" width="8" height="30" rx="4" fill="url(#needlePillGrad)" stroke="rgba(255,255,255,0.9)" stroke-width="1"/>
+                            </g>
+                        </svg>
+
+                        <div class="absolute bottom-3 flex flex-col items-center">
+                            <span class="text-6xl font-black text-white font-mono-num tracking-tight leading-none">1.6</span>
+                            <span class="text-xs font-black text-emerald-400 tracking-widest uppercase mt-2">MEDIUM</span>
+                            <span class="text-[11px] text-slate-400 mt-1">Last updated at: 11:30 AM</span>
+                        </div>
+                    </div>
+
+                    <div class="w-80 flex justify-between text-xs font-mono font-bold text-slate-500 px-7 -mt-2 mb-2">
+                        <span>0.0</span>
+                        <span>3.0</span>
+                    </div>
+
+                    <div class="p-4 bg-white/[0.02] border border-white/5 rounded-2xl text-xs text-slate-300 leading-relaxed text-left w-full space-y-1">
+                        <div class="flex items-center space-x-2 text-white font-bold">
+                            <span class="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-[10px]">W</span>
+                            <span>MEDIUM STRESS</span>
+                        </div>
+                        <p class="text-slate-400 text-xs">
+                            Your RHR is elevated and HRV is lower than usual, resulting in a medium level of stress. This indicates your body is moderately activated.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-7 whoop-panel p-6 space-y-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-400 block">ДОБОВИЙ ТРЕК СТРЕСУ</span>
+                            <h3 class="text-base font-bold text-white mt-0.5">Коливання нервової системи (24 Години)</h3>
+                        </div>
+                        <span class="text-xs text-slate-400 bg-white/5 px-3 py-1 rounded-xl">🌙 02:00 - 09:50 Сон</span>
+                    </div>
+
+                    <div class="h-52 w-full">
+                        <canvas id="tabStressChart"></canvas>
+                    </div>
+
+                    <div class="pt-4 border-t border-white/5 space-y-3">
+                        <span class="text-slate-300 font-bold uppercase text-xs">ЧАС У ЗОНАХ СТРЕСУ</span>
+                        <div class="h-3 w-full bg-slate-800 rounded-full flex overflow-hidden">
+                            <div style="width: 73%;" class="bg-sky-400 h-full"></div>
+                            <div style="width: 22%;" class="bg-emerald-400 h-full"></div>
+                            <div style="width: 5%;" class="bg-amber-400 h-full"></div>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-4 text-xs pt-2">
+                            <div class="bg-white/[0.02] p-3 rounded-2xl border border-white/5">
+                                <span class="text-xl font-black text-white font-mono-num block">7:59</span>
+                                <span class="text-xs text-sky-400 font-bold block mt-1">■ LOW</span>
+                            </div>
+                            <div class="bg-white/[0.02] p-3 rounded-2xl border border-white/5">
+                                <span class="text-xl font-black text-white font-mono-num block">2:14</span>
+                                <span class="text-xs text-emerald-400 font-bold block mt-1">■ MEDIUM</span>
+                            </div>
+                            <div class="bg-white/[0.02] p-3 rounded-2xl border border-white/5">
+                                <span class="text-xl font-black text-white font-mono-num block">0:24</span>
+                                <span class="text-xs text-amber-400 font-bold block mt-1">■ HIGH</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- 6. TAB: CARDIOLOGY & ECG -->
+        <!-- ========================================================================= -->
+        <div id="pane-cardio" class="view-section space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div class="whoop-panel p-5">
+                    <span class="text-xs text-slate-400 block">Істинний RHR (15%)</span>
+                    <span class="text-3xl font-black text-emerald-400 font-mono-num mt-1 block">50 bpm</span>
+                    <span class="text-[10px] text-emerald-400 font-semibold block mt-1">● Нічний мінімум</span>
+                </div>
+                <div class="whoop-panel p-5">
+                    <span class="text-xs text-slate-400 block">Ектопічні скорочення (PVC)</span>
+                    <span class="text-3xl font-black text-white font-mono-num mt-1 block">23 подій</span>
+                    <span class="text-[10px] text-emerald-400 font-semibold block mt-1">● Синусовий ритм</span>
+                </div>
+                <div class="whoop-panel p-5">
+                    <span class="text-xs text-slate-400 block">Відновлення 60с (HRR)</span>
+                    <span class="text-3xl font-black text-sky-400 font-mono-num mt-1 block">-23 bpm</span>
+                    <span class="text-[10px] text-sky-400 font-semibold block mt-1">● Вагусний тонус</span>
+                </div>
+                <div class="whoop-panel p-5">
+                    <span class="text-xs text-slate-400 block">Серцевий дрейф (Drift)</span>
+                    <span class="text-3xl font-black text-amber-400 font-mono-num mt-1 block">+0.0%</span>
+                    <span class="text-[10px] text-amber-400 font-semibold block mt-1">● Відмінна гідратація</span>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Embedded Scripts -->
+    <script>
+        const appData = {"user": {"birthday": "30.01.2007", "age": 19.8, "max_hr_theoretical": 200}, "overview": {"overall_health_score": 94, "health_verdict": "\u0412\u0406\u0414\u041c\u0406\u041d\u041d\u041e: \u041e\u0420\u0413\u0410\u041d\u0406\u0417\u041c \u0423 \u0417\u0415\u041b\u0415\u041d\u0406\u0419 \u0417\u041e\u041d\u0406", "health_summary": "\u0416\u043e\u0434\u043d\u0438\u0445 \u0437\u0430\u0433\u0440\u043e\u0437 \u0434\u043b\u044f \u0441\u0435\u0440\u0446\u0435\u0432\u043e-\u0441\u0443\u0434\u0438\u043d\u043d\u043e\u0457 \u0441\u0438\u0441\u0442\u0435\u043c\u0438 \u0447\u0438 \u0426\u041d\u0421 \u043d\u0435 \u0432\u0438\u044f\u0432\u043b\u0435\u043d\u043e. \u0422\u0440\u0435\u043d\u0443\u0432\u0430\u043d\u043d\u044f \u043f\u0440\u043e\u0439\u0448\u043b\u043e \u0435\u0444\u0435\u043a\u0442\u0438\u0432\u043d\u043e, \u0432\u0456\u0434\u043d\u043e\u0432\u043b\u0435\u043d\u043d\u044f \u043f\u043e\u0432\u043d\u0435. \u0404\u0434\u0438\u043d\u0438\u0439 \u0444\u043e\u043a\u0443\u0441 \u2014 \u0434\u043e\u0441\u043f\u0430\u0442\u0438 1 \u0433\u043e\u0434\u0438\u043d\u0443 \u0434\u043b\u044f \u043c\u0430\u043a\u0441\u0438\u043c\u0430\u043b\u044c\u043d\u043e\u0433\u043e \u0440\u043e\u0441\u0442\u0443 \u043c'\u044f\u0437\u0456\u0432.", "recovery_score": 92, "strain_score": 14.8, "sleep_score": 87, "rhr": 50, "hrv": 77, "stress_level": 1.6}, "cardiac": {"rhr": 50, "max_hr_observed": 127, "max_hr_theoretical": 200, "hr_reserve": 150, "premature_beats_cnt": 23, "premature_list": [{"t": "15:40", "hr": 64, "next_hr": 84, "diff": 20, "type": "\u0428\u043b\u0443\u043d\u043e\u0447\u043a\u043e\u0432\u0430/\u043f\u0435\u0440\u0435\u0434\u0441\u0435\u0440\u0434\u043d\u0430 \u0435\u043a\u0441\u0442\u0440\u0430\u0441\u0438\u0441\u0442\u043e\u043b\u0456\u044f (PVC/PAC)", "severity": "\u041d\u043e\u0440\u043c\u0430 (\u043f\u043e\u043e\u0434\u0438\u043d\u043e\u043a\u0430)"}, {"t": "16:04", "hr": 60, "next_hr": 79, "diff": 19, "type": "\u0428\u043b\u0443\u043d\u043e\u0447\u043a\u043e\u0432\u0430/\u043f\u0435\u0440\u0435\u0434\u0441\u0435\u0440\u0434\u043d\u0430 \u0435\u043a\u0441\u0442\u0440\u0430\u0441\u0438\u0441\u0442\u043e\u043b\u0456\u044f (PVC/PAC)", "severity": "\u041d\u043e\u0440\u043c\u0430 (\u043f\u043e\u043e\u0434\u0438\u043d\u043e\u043a\u0430)"}, {"t": "16:33", "hr": 73, "next_hr": 95, "diff": 22, "type": "\u0428\u043b\u0443\u043d\u043e\u0447\u043a\u043e\u0432\u0430/\u043f\u0435\u0440\u0435\u0434\u0441\u0435\u0440\u0434\u043d\u0430 \u0435\u043a\u0441\u0442\u0440\u0430\u0441\u0438\u0441\u0442\u043e\u043b\u0456\u044f (PVC/PAC)", "severity": "\u041d\u043e\u0440\u043c\u0430 (\u043f\u043e\u043e\u0434\u0438\u043d\u043e\u043a\u0430)"}, {"t": "16:43", "hr": 95, "next_hr": 77, "diff": 18, "type": "\u0428\u043b\u0443\u043d\u043e\u0447\u043a\u043e\u0432\u0430/\u043f\u0435\u0440\u0435\u0434\u0441\u0435\u0440\u0434\u043d\u0430 \u0435\u043a\u0441\u0442\u0440\u0430\u0441\u0438\u0441\u0442\u043e\u043b\u0456\u044f (PVC/PAC)", "severity": "\u041d\u043e\u0440\u043c\u0430 (\u043f\u043e\u043e\u0434\u0438\u043d\u043e\u043a\u0430)"}, {"t": "17:02", "hr": 74, "next_hr": 92, "diff": 18, "type": "\u0428\u043b\u0443\u043d\u043e\u0447\u043a\u043e\u0432\u0430/\u043f\u0435\u0440\u0435\u0434\u0441\u0435\u0440\u0434\u043d\u0430 \u0435\u043a\u0441\u0442\u0440\u0430\u0441\u0438\u0441\u0442\u043e\u043b\u0456\u044f (PVC/PAC)", "severity": "\u041d\u043e\u0440\u043c\u0430 (\u043f\u043e\u043e\u0434\u0438\u043d\u043e\u043a\u0430)"}, {"t": "17:10", "hr": 99, "next_hr": 73, "diff": 26, "type": "\u0428\u043b\u0443\u043d\u043e\u0447\u043a\u043e\u0432\u0430/\u043f\u0435\u0440\u0435\u0434\u0441\u0435\u0440\u0434\u043d\u0430 \u0435\u043a\u0441\u0442\u0440\u0430\u0441\u0438\u0441\u0442\u043e\u043b\u0456\u044f (PVC/PAC)", "severity": "\u0417\u0432\u0435\u0440\u043d\u0443\u0442\u0438 \u0443\u0432\u0430\u0433\u0443"}, {"t": "17:36", "hr": 87, "next_hr": 107, "diff": 20, "type": "\u0428\u043b\u0443\u043d\u043e\u0447\u043a\u043e\u0432\u0430/\u043f\u0435\u0440\u0435\u0434\u0441\u0435\u0440\u0434\u043d\u0430 \u0435\u043a\u0441\u0442\u0440\u0430\u0441\u0438\u0441\u0442\u043e\u043b\u0456\u044f (PVC/PAC)", "severity": "\u041d\u043e\u0440\u043c\u0430 (\u043f\u043e\u043e\u0434\u0438\u043d\u043e\u043a\u0430)"}, {"t": "17:48", "hr": 89, "next_hr": 111, "diff": 22, "type": "\u0428\u043b\u0443\u043d\u043e\u0447\u043a\u043e\u0432\u0430/\u043f\u0435\u0440\u0435\u0434\u0441\u0435\u0440\u0434\u043d\u0430 \u0435\u043a\u0441\u0442\u0440\u0430\u0441\u0438\u0441\u0442\u043e\u043b\u0456\u044f (PVC/PAC)", "severity": "\u041d\u043e\u0440\u043c\u0430 (\u043f\u043e\u043e\u0434\u0438\u043d\u043e\u043a\u0430)"}], "hr_recovery_1min": 23, "cardiac_drift": 0.0}, "stress": {"current": 1.6, "category": "MEDIUM", "low_time": "1:38", "med_time": "2:25", "high_time": "1:13", "low_pct": 31, "med_pct": 46, "high_pct": 23, "timeline": [{"t": "15:05", "v": 1.49}, {"t": "15:07", "v": 1.07}, {"t": "15:12", "v": 1.25}, {"t": "15:14", "v": 1.46}, {"t": "15:21", "v": 1.31}, {"t": "15:26", "v": 1.21}, {"t": "15:30", "v": 1.67}, {"t": "15:40", "v": 0.82}, {"t": "15:45", "v": 0.97}, {"t": "15:50", "v": 1.46}, {"t": "15:54", "v": 1.35}, {"t": "15:58", "v": 1.03}, {"t": "16:05", "v": 1.31}, {"t": "16:08", "v": 1.6}, {"t": "16:10", "v": 1.18}, {"t": "16:23", "v": 1.39}, {"t": "16:27", "v": 1.07}, {"t": "16:31", "v": 1.46}, {"t": "16:43", "v": 1.88}, {"t": "16:58", "v": 1.52}, {"t": "17:03", "v": 1.77}, {"t": "17:06", "v": 1.52}, {"t": "17:12", "v": 1.1}, {"t": "17:26", "v": 1.1}, {"t": "17:29", "v": 1.46}, {"t": "17:36", "v": 1.6}, {"t": "17:47", "v": 1.7}, {"t": "17:50", "v": 2.48}, {"t": "18:02", "v": 2.72}, {"t": "18:06", "v": 2.21}, {"t": "18:08", "v": 2.31}, {"t": "18:10", "v": 2.34}, {"t": "18:12", "v": 2.05}, {"t": "18:14", "v": 1.95}, {"t": "18:16", "v": 2.02}, {"t": "18:18", "v": 2.15}, {"t": "18:22", "v": 2.31}, {"t": "18:26", "v": 2.37}, {"t": "18:28", "v": 2.21}, {"t": "18:31", "v": 2.88}, {"t": "18:33", "v": 2.66}, {"t": "18:36", "v": 2.82}, {"t": "18:38", "v": 2.82}, {"t": "18:40", "v": 2.59}, {"t": "18:42", "v": 2.05}, {"t": "18:44", "v": 2.18}, {"t": "18:46", "v": 2.15}, {"t": "18:48", "v": 1.86}, {"t": "18:50", "v": 1.92}, {"t": "18:52", "v": 2.18}, {"t": "18:54", "v": 2.82}, {"t": "18:56", "v": 2.63}, {"t": "18:59", "v": 1.89}, {"t": "19:01", "v": 2.34}, {"t": "19:03", "v": 2.15}, {"t": "19:05", "v": 2.24}, {"t": "19:07", "v": 2.27}, {"t": "19:09", "v": 2.47}, {"t": "19:11", "v": 2.08}, {"t": "19:13", "v": 2.15}, {"t": "19:15", "v": 2.37}, {"t": "19:17", "v": 1.77}, {"t": "19:22", "v": 2.36}, {"t": "19:24", "v": 2.27}, {"t": "19:27", "v": 2.36}, {"t": "19:42", "v": 2.09}, {"t": "19:51", "v": 1.42}, {"t": "19:57", "v": 1.63}, {"t": "20:04", "v": 1.42}, {"t": "20:16", "v": 1.84}, {"t": "20:21", "v": 1.67}, {"t": "20:28", "v": 1.6}, {"t": "20:32", "v": 1.6}, {"t": "20:37", "v": 1.6}, {"t": "20:39", "v": 2.42}, {"t": "20:47", "v": 1.28}, {"t": "20:57", "v": 1.0}, {"t": "21:08", "v": 0.97}, {"t": "21:11", "v": 1.1}, {"t": "21:15", "v": 1.03}, {"t": "21:27", "v": 1.31}, {"t": "21:37", "v": 1.46}, {"t": "21:45", "v": 1.14}, {"t": "21:53", "v": 1.28}, {"t": "21:56", "v": 1.25}, {"t": "22:06", "v": 1.07}, {"t": "22:26", "v": 0.82}, {"t": "22:28", "v": 1.35}, {"t": "22:33", "v": 0.97}, {"t": "22:38", "v": 0.64}, {"t": "22:42", "v": 1.25}, {"t": "22:47", "v": 1.18}, {"t": "22:53", "v": 0.73}, {"t": "22:55", "v": 1.35}, {"t": "22:59", "v": 1.21}, {"t": "23:09", "v": 1.77}, {"t": "23:14", "v": 1.7}, {"t": "23:24", "v": 1.46}, {"t": "23:36", "v": 1.67}, {"t": "23:40", "v": 1.21}, {"t": "23:50", "v": 1.6}, {"t": "00:00", "v": 1.84}, {"t": "00:02", "v": 1.18}, {"t": "00:08", "v": 1.18}, {"t": "00:20", "v": 1.39}, {"t": "00:23", "v": 1.28}, {"t": "00:31", "v": 1.39}, {"t": "00:47", "v": 1.31}, {"t": "00:51", "v": 1.18}, {"t": "01:01", "v": 1.31}, {"t": "01:17", "v": 1.07}, {"t": "01:21", "v": 0.88}, {"t": "01:37", "v": 0.97}, {"t": "01:43", "v": 0.91}, {"t": "01:51", "v": 1.46}, {"t": "02:03", "v": 0.85}, {"t": "02:07", "v": 0.95}, {"t": "02:11", "v": 0.93}, {"t": "02:15", "v": 1.0}, {"t": "02:23", "v": 0.35}, {"t": "02:31", "v": 0.47}, {"t": "02:34", "v": 0.5}, {"t": "02:38", "v": 0.25}, {"t": "02:44", "v": 0.17}, {"t": "02:50", "v": 0.12}, {"t": "02:54", "v": 0.2}, {"t": "03:01", "v": 0.2}, {"t": "03:10", "v": 0.28}, {"t": "03:20", "v": 0.17}, {"t": "03:30", "v": 0.12}, {"t": "03:40", "v": 0.4}, {"t": "03:51", "v": 0.23}, {"t": "04:10", "v": 0.17}, {"t": "04:30", "v": 0.23}, {"t": "04:50", "v": 0.45}, {"t": "05:10", "v": 0.15}, {"t": "05:21", "v": 0.2}, {"t": "05:31", "v": 0.4}, {"t": "05:41", "v": 0.17}, {"t": "05:51", "v": 0.28}, {"t": "06:01", "v": 0.28}, {"t": "06:11", "v": 0.25}, {"t": "06:21", "v": 0.23}, {"t": "06:31", "v": 0.23}, {"t": "06:41", "v": 0.2}, {"t": "06:51", "v": 0.2}, {"t": "07:01", "v": 0.28}, {"t": "07:11", "v": 0.3}, {"t": "07:21", "v": 0.38}, {"t": "07:31", "v": 0.28}, {"t": "07:41", "v": 0.33}, {"t": "08:07", "v": 0.83}, {"t": "08:20", "v": 0.6}, {"t": "08:40", "v": 0.28}, {"t": "09:00", "v": 0.3}, {"t": "09:20", "v": 0.3}, {"t": "09:40", "v": 0.25}, {"t": "09:50", "v": 0.33}]}, "sleep": {"actual": "7\u0433 25\u0445\u0432", "need": "8\u0433 34\u0445\u0432", "debt": "1\u0433 09\u0445\u0432", "performance": 87, "deep": 64, "rem": 68, "light": 274, "awake": 4, "gh_window": 52, "efficiency": 99, "hypnogram": [{"t": "02:28", "lvl": 4, "name": "\u041f\u0440\u043e\u0431\u0443\u0434\u0436\u0435\u043d\u043d\u044f", "color": "#ff3366", "hr": 70.9}, {"t": "02:32", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 85.0}, {"t": "02:36", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 58.7}, {"t": "02:40", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 53.2}, {"t": "02:44", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 51.0}, {"t": "02:48", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 50.0}, {"t": "02:52", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 52.0}, {"t": "02:56", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 52.0}, {"t": "03:00", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 52.0}, {"t": "03:04", "lvl": 3, "name": "REM (\u0428\u0432\u0438\u0434\u043a\u0438\u0439)", "color": "#00e5ff", "hr": 53.0}, {"t": "03:08", "lvl": 3, "name": "REM (\u0428\u0432\u0438\u0434\u043a\u0438\u0439)", "color": "#00e5ff", "hr": 54.3}, {"t": "03:12", "lvl": 3, "name": "REM (\u0428\u0432\u0438\u0434\u043a\u0438\u0439)", "color": "#00e5ff", "hr": 52.8}, {"t": "03:16", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 51.9}, {"t": "03:20", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 51.0}, {"t": "03:24", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 49.7}, {"t": "03:28", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 49.2}, {"t": "03:32", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 50.2}, {"t": "03:36", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 55.1}, {"t": "03:40", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 60.0}, {"t": "03:44", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 53.7}, {"t": "03:48", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 53.3}, {"t": "03:52", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 56.0}, {"t": "03:56", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 54.9}, {"t": "04:00", "lvl": 3, "name": "REM (\u0428\u0432\u0438\u0434\u043a\u0438\u0439)", "color": "#00e5ff", "hr": 53.8}, {"t": "04:04", "lvl": 3, "name": "REM (\u0428\u0432\u0438\u0434\u043a\u0438\u0439)", "color": "#00e5ff", "hr": 52.7}, {"t": "04:08", "lvl": 3, "name": "REM (\u0428\u0432\u0438\u0434\u043a\u0438\u0439)", "color": "#00e5ff", "hr": 51.6}, {"t": "04:12", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 51.0}, {"t": "04:16", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 51.0}, {"t": "04:20", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 51.0}, {"t": "04:24", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 51.8}, {"t": "04:28", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 52.6}, {"t": "04:32", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 52.6}, {"t": "04:36", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 51.8}, {"t": "04:40", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 51.0}, {"t": "04:44", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 55.4}, {"t": "04:48", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 59.8}, {"t": "04:52", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 60.0}, {"t": "04:56", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 56.0}, {"t": "05:00", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 52.0}, {"t": "05:04", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 51.2}, {"t": "05:08", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 50.4}, {"t": "05:12", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 49.4}, {"t": "05:16", "lvl": 3, "name": "REM (\u0428\u0432\u0438\u0434\u043a\u0438\u0439)", "color": "#00e5ff", "hr": 48.2}, {"t": "05:20", "lvl": 3, "name": "REM (\u0428\u0432\u0438\u0434\u043a\u0438\u0439)", "color": "#00e5ff", "hr": 47.0}, {"t": "05:24", "lvl": 3, "name": "REM (\u0428\u0432\u0438\u0434\u043a\u0438\u0439)", "color": "#00e5ff", "hr": 53.7}, {"t": "05:28", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 55.9}, {"t": "05:32", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 58.4}, {"t": "05:36", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 52.2}, {"t": "05:40", "lvl": 3, "name": "REM (\u0428\u0432\u0438\u0434\u043a\u0438\u0439)", "color": "#00e5ff", "hr": 46.0}, {"t": "05:44", "lvl": 3, "name": "REM (\u0428\u0432\u0438\u0434\u043a\u0438\u0439)", "color": "#00e5ff", "hr": 52.0}, {"t": "05:48", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 53.3}, {"t": "05:52", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 55.0}, {"t": "05:56", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 55.0}, {"t": "06:00", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 55.0}, {"t": "06:04", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 55.3}, {"t": "06:08", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 55.8}, {"t": "06:12", "lvl": 3, "name": "REM (\u0428\u0432\u0438\u0434\u043a\u0438\u0439)", "color": "#00e5ff", "hr": 53.7}, {"t": "06:16", "lvl": 3, "name": "REM (\u0428\u0432\u0438\u0434\u043a\u0438\u0439)", "color": "#00e5ff", "hr": 52.3}, {"t": "06:20", "lvl": 3, "name": "REM (\u0428\u0432\u0438\u0434\u043a\u0438\u0439)", "color": "#00e5ff", "hr": 51.0}, {"t": "06:24", "lvl": 3, "name": "REM (\u0428\u0432\u0438\u0434\u043a\u0438\u0439)", "color": "#00e5ff", "hr": 53.3}, {"t": "06:28", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 53.8}, {"t": "06:32", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 53.0}, {"t": "06:36", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 53.0}, {"t": "06:40", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 53.0}, {"t": "06:44", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 54.7}, {"t": "06:48", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 58.2}, {"t": "06:52", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 53.1}, {"t": "06:56", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 57.6}, {"t": "07:00", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 62.0}, {"t": "07:04", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 56.0}, {"t": "07:08", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 57.3}, {"t": "07:12", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 56.0}, {"t": "07:16", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 56.0}, {"t": "07:20", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 56.0}, {"t": "07:24", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 57.7}, {"t": "07:28", "lvl": 3, "name": "REM (\u0428\u0432\u0438\u0434\u043a\u0438\u0439)", "color": "#00e5ff", "hr": 55.9}, {"t": "07:32", "lvl": 3, "name": "REM (\u0428\u0432\u0438\u0434\u043a\u0438\u0439)", "color": "#00e5ff", "hr": 55.1}, {"t": "07:36", "lvl": 3, "name": "REM (\u0428\u0432\u0438\u0434\u043a\u0438\u0439)", "color": "#00e5ff", "hr": 55.6}, {"t": "07:40", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 56.0}, {"t": "07:44", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 56.0}, {"t": "07:48", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 54.7}, {"t": "07:52", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 56.7}, {"t": "07:56", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 62.1}, {"t": "08:00", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 67.5}, {"t": "08:04", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 72.9}, {"t": "08:08", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 68.0}, {"t": "08:12", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 53.6}, {"t": "08:16", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 60.8}, {"t": "08:20", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 68.0}, {"t": "08:24", "lvl": 1, "name": "\u0413\u043b\u0438\u0431\u043e\u043a\u0438\u0439 (\u0414\u0435\u043b\u044c\u0442\u0430)", "color": "#8b5cf6", "hr": 63.6}, {"t": "08:28", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 59.2}, {"t": "08:32", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 56.6}, {"t": "08:36", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 55.8}, {"t": "08:40", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 55.0}, {"t": "08:44", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 54.6}, {"t": "08:48", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 54.2}, {"t": "08:52", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 54.4}, {"t": "08:56", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 55.2}, {"t": "09:00", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 56.0}, {"t": "09:04", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 54.4}, {"t": "09:08", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 52.8}, {"t": "09:12", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 52.8}, {"t": "09:16", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 54.4}, {"t": "09:20", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 56.0}, {"t": "09:24", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 56.4}, {"t": "09:28", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 56.8}, {"t": "09:32", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 56.4}, {"t": "09:36", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 55.2}, {"t": "09:40", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 54.0}, {"t": "09:44", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 55.0}, {"t": "09:48", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 56.3}, {"t": "09:52", "lvl": 2, "name": "\u041b\u0435\u0433\u043a\u0438\u0439 \u0441\u043e\u043d", "color": "#334155", "hr": 57}]}, "workout_advanced": {"title": "\u0421\u0438\u043b\u043e\u0432\u0438\u0439 \u0442\u0440\u0435\u043d\u0456\u043d\u0433: \u0413\u0456\u043f\u0435\u0440\u0442\u0440\u043e\u0444\u0456\u044f (Hypertrophy Block)", "duration_min": 69.8, "calories": 399, "avg_hr": 110.1, "max_hr": 127, "min_hr": 88, "day_strain": 14.8, "workout_strain": 11.4, "muscular_load_pct": 64, "cardio_load_pct": 36, "epoc_kcal": 47.9, "mps_hours": 48, "sets_count": 15, "sets_list": [{"set_num": 1, "start": "18:07", "dur_sec": 130, "peak_hr": 121, "zone": "\u0417\u043e\u043d\u0430 2 (111-130 bpm)"}, {"set_num": 2, "start": "18:13", "dur_sec": 50, "peak_hr": 119, "zone": "\u0417\u043e\u043d\u0430 2 (111-130 bpm)"}, {"set_num": 3, "start": "18:18", "dur_sec": 290, "peak_hr": 127, "zone": "\u0417\u043e\u043d\u0430 2 (111-130 bpm)"}, {"set_num": 4, "start": "18:24", "dur_sec": 290, "peak_hr": 126, "zone": "\u0417\u043e\u043d\u0430 2 (111-130 bpm)"}, {"set_num": 5, "start": "18:30", "dur_sec": 680, "peak_hr": 127, "zone": "\u0417\u043e\u043d\u0430 2 (111-130 bpm)"}, {"set_num": 6, "start": "18:53", "dur_sec": 20, "peak_hr": 125, "zone": "\u0417\u043e\u043d\u0430 2 (111-130 bpm)"}, {"set_num": 7, "start": "18:54", "dur_sec": 100, "peak_hr": 126, "zone": "\u0417\u043e\u043d\u0430 2 (111-130 bpm)"}, {"set_num": 8, "start": "18:56", "dur_sec": 90, "peak_hr": 123, "zone": "\u0417\u043e\u043d\u0430 2 (111-130 bpm)"}], "zones_min": {"z_below": 7.5, "z1": 45.4, "z2": 10.5, "z3": 0.0, "z4": 0.0}, "chart_dual_strain": {"labels": ["18:07", "18:07", "18:07", "18:08", "18:08", "18:08", "18:09", "18:09", "18:09", "18:10", "18:10", "18:10", "18:11", "18:11", "18:11", "18:12", "18:12", "18:12", "18:13", "18:13", "18:13", "18:14", "18:14", "18:14", "18:15", "18:15", "18:15", "18:16", "18:16", "18:16", "18:17", "18:17", "18:17", "18:18", "18:18", "18:18", "18:19", "18:19", "18:20", "18:20", "18:21", "18:21", "18:22", "18:22", "18:22", "18:23", "18:23", "18:23", "18:24", "18:26", "18:26", "18:26", "18:27", "18:27", "18:27", "18:28", "18:28", "18:29", "18:29", "18:29", "18:30", "18:30", "18:31", "18:31", "18:32", "18:32", "18:33", "18:33", "18:33", "18:34", "18:34", "18:34", "18:35", "18:36", "18:36", "18:37", "18:37", "18:37", "18:38", "18:38", "18:38", "18:39", "18:39", "18:39", "18:40", "18:40", "18:40", "18:41", "18:41", "18:41", "18:42", "18:42", "18:42", "18:43", "18:43", "18:43", "18:44", "18:44", "18:44", "18:45", "18:45", "18:45", "18:46", "18:46", "18:46", "18:47", "18:47", "18:47", "18:48", "18:48", "18:48", "18:49", "18:49", "18:49", "18:50", "18:50", "18:50", "18:51", "18:51", "18:51", "18:52", "18:52", "18:52", "18:53", "18:53", "18:53", "18:54", "18:54", "18:54", "18:55", "18:55", "18:56", "18:56", "18:56", "18:57", "18:58", "18:58", "18:58", "18:59", "18:59", "18:59", "19:00", "19:00", "19:00", "19:01", "19:01", "19:01", "19:02", "19:02", "19:03", "19:03", "19:03", "19:04", "19:04", "19:04", "19:05", "19:05", "19:05", "19:06", "19:06", "19:06", "19:07", "19:07", "19:07", "19:08", "19:08", "19:08", "19:09", "19:09", "19:09", "19:10", "19:10", "19:10", "19:11", "19:11", "19:11", "19:12", "19:12", "19:12", "19:13", "19:13", "19:13", "19:14", "19:14", "19:14", "19:15", "19:15", "19:15", "19:16", "19:16", "19:16"], "hr": [111, 110, 116, 121, 116, 112, 110, 108, 110, 111, 110, 109, 109, 106, 107, 106, 99, 103, 107, 115, 119, 116, 90, 99, 106, 100, 112, 112, 108, 101, 101, 98, 102, 113, 107, 111, 127, 123, 117, 116, 124, 118, 112, 110, 111, 116, 116, 108, 126, 116, 116, 116, 112, 120, 113, 124, 122, 102, 104, 96, 107, 122, 121, 126, 125, 125, 109, 116, 123, 121, 127, 127, 127, 125, 124, 124, 120, 117, 117, 126, 127, 126, 126, 125, 125, 120, 119, 117, 116, 100, 100, 98, 102, 103, 106, 105, 104, 101, 103, 103, 101, 99, 103, 102, 98, 105, 103, 101, 100, 99, 98, 96, 100, 98, 101, 103, 95, 98, 99, 107, 104, 102, 104, 98, 98, 95, 119, 112, 123, 126, 122, 107, 110, 123, 112, 113, 106, 106, 109, 114, 110, 99, 94, 104, 102, 105, 108, 116, 111, 103, 108, 104, 105, 112, 114, 117, 104, 105, 103, 115, 115, 107, 105, 107, 122, 122, 115, 110, 116, 112, 111, 97, 102, 101, 108, 104, 118, 105, 116, 111, 117, 104, 113, 112, 114, 117, 113, 110, 108, 110, 107], "cum_strain": [0.02, 0.07, 0.14, 0.22, 0.29, 0.35, 0.41, 0.47, 0.53, 0.58, 0.64, 0.7, 0.76, 0.81, 0.86, 0.92, 0.96, 1.0, 1.05, 1.11, 1.19, 1.26, 1.3, 1.34, 1.38, 1.43, 1.49, 1.55, 1.61, 1.66, 1.7, 1.74, 1.78, 1.84, 1.9, 1.95, 2.04, 2.14, 2.21, 2.28, 2.35, 2.44, 2.51, 2.57, 2.64, 2.71, 2.77, 2.83, 2.89, 2.98, 3.05, 3.12, 3.18, 3.26, 3.32, 3.4, 3.49, 3.55, 3.59, 3.63, 3.68, 3.76, 3.85, 3.94, 4.03, 4.12, 4.21, 4.27, 4.35, 4.44, 4.52, 4.62, 4.72, 4.81, 4.9, 4.99, 5.07, 5.14, 5.22, 5.3, 5.4, 5.49, 5.59, 5.68, 5.77, 5.85, 5.93, 6.0, 6.08, 6.13, 6.17, 6.21, 6.26, 6.3, 6.34, 6.4, 6.44, 6.49, 6.53, 6.58, 6.63, 6.66, 6.71, 6.76, 6.8, 6.85, 6.9, 6.94, 6.98, 7.03, 7.07, 7.1, 7.15, 7.19, 7.23, 7.27, 7.32, 7.36, 7.4, 7.44, 7.49, 7.55, 7.59, 7.64, 7.67, 7.71, 7.79, 7.84, 7.92, 8.01, 8.1, 8.17, 8.22, 8.29, 8.36, 8.42, 8.48, 8.53, 8.59, 8.65, 8.71, 8.76, 8.8, 8.84, 8.89, 8.94, 8.99, 9.05, 9.13, 9.18, 9.24, 9.29, 9.34, 9.39, 9.45, 9.53, 9.58, 9.63, 9.68, 9.73, 9.8, 9.87, 9.92, 9.97, 10.04, 10.13, 10.2, 10.26, 10.33, 10.39, 10.46, 10.51, 10.55, 10.6, 10.65, 10.7, 10.77, 10.82, 10.88, 10.95, 11.01, 11.07, 11.13, 11.2, 11.26, 11.33, 11.4, 11.45, 11.51, 11.57, 11.63]}, "chart_aerobic_anaerobic": {"labels": ["18:07", "18:07", "18:07", "18:08", "18:08", "18:08", "18:09", "18:09", "18:09", "18:10", "18:10", "18:10", "18:11", "18:11", "18:11", "18:12", "18:12", "18:12", "18:13", "18:13", "18:13", "18:14", "18:14", "18:14", "18:15", "18:15", "18:15", "18:16", "18:16", "18:16", "18:17", "18:17", "18:17", "18:18", "18:18", "18:18", "18:19", "18:19", "18:20", "18:20", "18:21", "18:21", "18:22", "18:22", "18:22", "18:23", "18:23", "18:23", "18:24", "18:26", "18:26", "18:26", "18:27", "18:27", "18:27", "18:28", "18:28", "18:29", "18:29", "18:29", "18:30", "18:30", "18:31", "18:31", "18:32", "18:32", "18:33", "18:33", "18:33", "18:34", "18:34", "18:34", "18:35", "18:36", "18:36", "18:37", "18:37", "18:37", "18:38", "18:38", "18:38", "18:39", "18:39", "18:39", "18:40", "18:40", "18:40", "18:41", "18:41", "18:41", "18:42", "18:42", "18:42", "18:43", "18:43", "18:43", "18:44", "18:44", "18:44", "18:45", "18:45", "18:45", "18:46", "18:46", "18:46", "18:47", "18:47", "18:47", "18:48", "18:48", "18:48", "18:49", "18:49", "18:49", "18:50", "18:50", "18:50", "18:51", "18:51", "18:51", "18:52", "18:52", "18:52", "18:53", "18:53", "18:53", "18:54", "18:54", "18:54", "18:55", "18:55", "18:56", "18:56", "18:56", "18:57", "18:58", "18:58", "18:58", "18:59", "18:59", "18:59", "19:00", "19:00", "19:00", "19:01", "19:01", "19:01", "19:02", "19:02", "19:03", "19:03", "19:03", "19:04", "19:04", "19:04", "19:05", "19:05", "19:05", "19:06", "19:06", "19:06", "19:07", "19:07", "19:07", "19:08", "19:08", "19:08", "19:09", "19:09", "19:09", "19:10", "19:10", "19:10", "19:11", "19:11", "19:11", "19:12", "19:12", "19:12", "19:13", "19:13", "19:13", "19:14", "19:14", "19:14", "19:15", "19:15", "19:15", "19:16", "19:16", "19:16"], "aerobic": [60.1, 59.6, 62.8, 65.5, 62.8, 60.7, 59.6, 58.5, 59.6, 60.1, 59.6, 59.0, 59.0, 57.4, 58.0, 57.4, 53.6, 55.8, 58.0, 62.3, 64.5, 62.8, 48.8, 53.6, 57.4, 54.2, 60.7, 60.7, 58.5, 54.7, 54.7, 53.1, 55.2, 61.2, 58.0, 60.1, 68.8, 66.6, 63.4, 62.8, 67.2, 63.9, 60.7, 59.6, 60.1, 62.8, 62.8, 58.5, 68.2, 62.8, 62.8, 62.8, 60.7, 65.0, 61.2, 67.2, 66.1, 55.2, 56.3, 52.0, 58.0, 66.1, 65.5, 68.2, 67.7, 67.7, 59.0, 62.8, 66.6, 65.5, 68.8, 68.8, 68.8, 67.7, 67.2, 67.2, 65.0, 63.4, 63.4, 68.2, 68.8, 68.2, 68.2, 67.7, 67.7, 65.0, 64.5, 63.4, 62.8, 54.2, 54.2, 53.1, 55.2, 55.8, 57.4, 56.9, 56.3, 54.7, 55.8, 55.8, 54.7, 53.6, 55.8, 55.2, 53.1, 56.9, 55.8, 54.7, 54.2, 53.6, 53.1, 52.0, 54.2, 53.1, 54.7, 55.8, 51.5, 53.1, 53.6, 58.0, 56.3, 55.2, 56.3, 53.1, 53.1, 51.5, 64.5, 60.7, 66.6, 68.2, 66.1, 58.0, 59.6, 66.6, 60.7, 61.2, 57.4, 57.4, 59.0, 61.8, 59.6, 53.6, 50.9, 56.3, 55.2, 56.9, 58.5, 62.8, 60.1, 55.8, 58.5, 56.3, 56.9, 60.7, 61.8, 63.4, 56.3, 56.9, 55.8, 62.3, 62.3, 58.0, 56.9, 58.0, 66.1, 66.1, 62.3, 59.6, 62.8, 60.7, 60.1, 52.5, 55.2, 54.7, 58.5, 56.3, 63.9, 56.9, 62.8, 60.1, 63.4, 56.3, 61.2, 60.7, 61.8, 63.4, 61.2, 59.6, 58.5, 59.6, 58.0], "anaerobic": [2.2, 0.0, 13.2, 24.2, 13.2, 4.4, 0.0, 0.0, 0.0, 2.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 11.0, 19.8, 13.2, 0.0, 0.0, 0.0, 0.0, 4.4, 4.4, 0.0, 0.0, 0.0, 0.0, 0.0, 6.6, 0.0, 2.2, 37.4, 28.6, 15.4, 13.2, 30.8, 17.6, 4.4, 0.0, 2.2, 13.2, 13.2, 0.0, 35.2, 13.2, 13.2, 13.2, 4.4, 22.0, 6.6, 30.8, 26.4, 0.0, 0.0, 0.0, 0.0, 26.4, 24.2, 35.2, 33.0, 33.0, 0.0, 13.2, 28.6, 24.2, 37.4, 37.4, 37.4, 33.0, 30.8, 30.8, 22.0, 15.4, 15.4, 35.2, 37.4, 35.2, 35.2, 33.0, 33.0, 22.0, 19.8, 15.4, 13.2, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 19.8, 4.4, 28.6, 35.2, 26.4, 0.0, 0.0, 28.6, 4.4, 6.6, 0.0, 0.0, 0.0, 8.8, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 13.2, 2.2, 0.0, 0.0, 0.0, 0.0, 4.4, 8.8, 15.4, 0.0, 0.0, 0.0, 11.0, 11.0, 0.0, 0.0, 0.0, 26.4, 26.4, 11.0, 0.0, 13.2, 4.4, 2.2, 0.0, 0.0, 0.0, 0.0, 0.0, 17.6, 0.0, 13.2, 2.2, 15.4, 0.0, 6.6, 4.4, 8.8, 15.4, 6.6, 0.0, 0.0, 0.0, 0.0]}}, "charts": {"day_dual": {"labels": ["15:05", "15:11", "15:14", "15:22", "15:30", "15:43", "15:50", "15:56", "16:05", "16:09", "16:23", "16:30", "16:43", "17:02", "17:06", "17:22", "17:29", "17:40", "17:50", "18:03", "18:08", "18:11", "18:14", "18:17", "18:22", "18:27", "18:31", "18:34", "18:38", "18:41", "18:44", "18:47", "18:50", "18:53", "18:56", "19:00", "19:03", "19:06", "19:09", "19:12", "19:15", "19:21", "19:24", "19:32", "19:51", "20:03", "20:16", "20:25", "20:32", "20:38", "20:47", "21:02", "21:11", "21:17", "21:37", "21:51", "21:56", "22:16", "22:28", "22:36", "22:42", "22:50", "22:55", "23:01", "23:14", "23:26", "23:40", "23:51", "00:02", "00:12", "00:23", "00:41", "00:51", "01:11", "01:21", "01:41", "01:51", "02:04", "02:11", "02:22", "02:31", "02:37", "02:44", "02:51", "03:01", "03:11", "03:30", "03:41", "04:10", "04:40", "05:10", "05:30", "05:41", "06:00", "06:11", "06:30", "06:41", "07:00", "07:11", "07:30", "07:41", "08:10", "08:40", "09:10", "09:40", "09:51"], "hr": [84, 60, 83, 80, 89, 84, 83, 78, 79, 87, 81, 71, 95, 74, 85, 87, 83, 107, 111, 118, 108, 106, 97, 102, 108, 111, 126, 127, 124, 98, 104, 97, 96, 117, 118, 104, 103, 112, 113, 116, 110, 102, 104, 90, 82, 87, 94, 75, 87, 98, 78, 75, 73, 83, 83, 75, 77, 81, 80, 68, 77, 86, 80, 76, 90, 81, 76, 86, 75, 80, 78, 79, 75, 80, 66, 74, 83, 78, 81, 70, 63, 56, 51, 52, 52, 53, 49, 54, 51, 51, 50, 57, 51, 55, 54, 54, 52, 62, 56, 55, 57, 50, 55, 52, 54, 57], "steps": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 35, 207, 238, 342, 394, 449, 541, 596, 627, 731, 858, 958, 958, 958, 958, 975, 1072, 1157, 1234, 1313, 1459, 1480, 1663, 1979, 2069, 2130, 2240, 2240, 2240, 2264, 2264, 2264, 2309, 2309, 2309, 2309, 2309, 2309, 2309, 2309, 2309, 2309, 2309, 2327, 2327, 2327, 2327, 2327, 2327, 2327, 2327, 2327, 2327, 2327, 2327, 2327, 2327, 2327, 2327, 2327, 2327, 2354, 2354, 2354, 2354, 2354, 2354, 2354, 2354, 2354, 2354, 2354, 2354, 2354, 2354, 2354, 2354, 2354, 2354, 2354, 2354, 2354, 2354, 2354, 2354, 2354, 2354, 2354]}}};
+
+        function switchTab(paneId) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            
+            document.getElementById(paneId).classList.add('active');
+
+            const btnMap = {
+                'pane-overview': 'tab-btn-overview',
+                'pane-workout': 'tab-btn-workout',
+                'pane-sleep': 'tab-btn-sleep',
+                'pane-threats': 'tab-btn-threats',
+                'pane-stress': 'tab-btn-stress',
+                'pane-cardio': 'tab-btn-cardio'
+            };
+            const activeBtn = document.getElementById(btnMap[paneId]);
+            if (activeBtn) activeBtn.classList.add('active');
+        }
+
+        // 1. Overview Dual-Axis Chart
+        const ctxOverview = document.getElementById('overviewDualChart');
+        if (ctxOverview) {
+            new Chart(ctxOverview.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: appData.charts.day_dual.labels,
+                    datasets: [
+                        {
+                            label: 'Пульс (bpm)',
+                            data: appData.charts.day_dual.hr,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.05)',
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            tension: 0.25,
+                            yAxisID: 'yHR',
+                            fill: true
+                        },
+                        {
+                            label: 'Кроки (кумулятивно)',
+                            data: appData.charts.day_dual.steps,
+                            borderColor: '#38bdf8',
+                            borderWidth: 2,
+                            borderDash: [4, 4],
+                            pointRadius: 0,
+                            tension: 0.1,
+                            yAxisID: 'ySteps'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { color: '#64748b', maxTicksLimit: 12, font: { size: 10 } } },
+                        yHR: { type: 'linear', position: 'left', min: 45, max: 135, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#10b981', font: { size: 10 } } },
+                        ySteps: { type: 'linear', position: 'right', min: 0, max: 6000, grid: { drawOnChartArea: false }, ticks: { color: '#38bdf8', font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        // 2. High-Contrast Sleep Chart (Dual Axis with distinctive neon cyan vs slate & prominent amber HR)
+        const ctxSleep = document.getElementById('highContrastSleepChart');
+        if (ctxSleep) {
+            const labelsS = appData.sleep.hypnogram.map(p => p.t);
+            const lvlsS = appData.sleep.hypnogram.map(p => p.lvl);
+            const colorsS = appData.sleep.hypnogram.map(p => p.color);
+            const hrsS = appData.sleep.hypnogram.map(p => p.hr);
+
+            new Chart(ctxSleep.getContext('2d'), {
+                data: {
+                    labels: labelsS,
+                    datasets: [
+                        {
+                            type: 'bar',
+                            label: 'Фаза сну',
+                            data: lvlsS,
+                            backgroundColor: colorsS,
+                            borderRadius: 4,
+                            barPercentage: 1.0,
+                            categoryPercentage: 1.0,
+                            yAxisID: 'yStage',
+                            order: 2
+                        },
+                        {
+                            type: 'line',
+                            label: 'Нічний пульс (bpm)',
+                            data: hrsS,
+                            borderColor: '#fbbf24',
+                            borderWidth: 2.5,
+                            pointRadius: 0,
+                            pointHoverRadius: 5,
+                            tension: 0.25,
+                            yAxisID: 'yHR',
+                            order: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if (context.datasetIndex === 0) {
+                                        const m = { 4: 'Пробудження (Червоний)', 3: 'REM (Неоновий Cyan)', 2: 'Легкий (Темний Slate)', 1: 'Глибокий (Фіолетовий)' };
+                                        return ' Фаза: ' + (m[context.parsed.y] || 'Легкий');
+                                    } else {
+                                        return ' Пульс: ' + context.parsed.y + ' bpm';
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { color: '#64748b', maxTicksLimit: 12, font: { size: 10 } } },
+                        yStage: {
+                            type: 'linear', position: 'left', min: 0, max: 4.5,
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: {
+                                stepSize: 1, color: '#94a3b8', font: { size: 10, weight: 'bold' },
+                                callback: function(v) {
+                                    const m = { 4: 'Пробудж.', 3: 'REM', 2: 'Легкий', 1: 'Глибокий' };
+                                    return m[v] || '';
+                                }
+                            }
+                        },
+                        yHR: {
+                            type: 'linear', position: 'right', min: 45, max: 85,
+                            grid: { drawOnChartArea: false },
+                            ticks: { color: '#fbbf24', font: { size: 11, weight: 'bold' } },
+                            title: { display: true, text: 'Нічний пульс (bpm)', color: '#fbbf24' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 3. Workout Dual Axis Chart 1: Pulse + Cumulative Day Strain
+        const ctxW1 = document.getElementById('workoutStrainDualChart');
+        if (ctxW1) {
+            new Chart(ctxW1.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: appData.workout_advanced.chart_dual_strain.labels,
+                    datasets: [
+                        {
+                            label: 'Пульс під час сетів (bpm)',
+                            data: appData.workout_advanced.chart_dual_strain.hr,
+                            borderColor: '#f59e0b',
+                            backgroundColor: 'rgba(245, 158, 11, 0.08)',
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            tension: 0.25,
+                            yAxisID: 'yHR',
+                            fill: true
+                        },
+                        {
+                            label: 'Накопичений Strain',
+                            data: appData.workout_advanced.chart_dual_strain.cum_strain,
+                            borderColor: '#ef4444',
+                            borderWidth: 2.2,
+                            pointRadius: 0,
+                            tension: 0.2,
+                            yAxisID: 'yStrain'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { color: '#64748b', maxTicksLimit: 10, font: { size: 10 } } },
+                        yHR: {
+                            type: 'linear', position: 'left', min: 80, max: 135,
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#f59e0b', font: { size: 10 } },
+                            title: { display: true, text: 'Пульс (bpm)', color: '#f59e0b' }
+                        },
+                        yStrain: {
+                            type: 'linear', position: 'right', min: 0, max: 16.0,
+                            grid: { drawOnChartArea: false },
+                            ticks: { color: '#ef4444', font: { size: 10 } },
+                            title: { display: true, text: 'Кумулятивний Strain', color: '#ef4444' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 4. Workout Chart 2: Aerobic vs Anaerobic Power Output
+        const ctxW2 = document.getElementById('workoutPowerChart');
+        if (ctxW2) {
+            new Chart(ctxW2.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: appData.workout_advanced.chart_aerobic_anaerobic.labels,
+                    datasets: [
+                        {
+                            label: 'Аеробний внесок (%)',
+                            data: appData.workout_advanced.chart_aerobic_anaerobic.aerobic,
+                            borderColor: '#14b8a6',
+                            backgroundColor: 'rgba(20, 184, 166, 0.1)',
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            tension: 0.25,
+                            fill: true
+                        },
+                        {
+                            label: 'Анаеробний спалах підйому (%)',
+                            data: appData.workout_advanced.chart_aerobic_anaerobic.anaerobic,
+                            borderColor: '#f43f5e',
+                            backgroundColor: 'rgba(244, 63, 94, 0.1)',
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            tension: 0.25,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { color: '#64748b', maxTicksLimit: 10, font: { size: 10 } } },
+                        y: { min: 0, max: 80, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b', font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        // 5. Stress Timeline Chart
+        const ctxStressTab = document.getElementById('tabStressChart');
+        if (ctxStressTab) {
+            new Chart(ctxStressTab.getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels: appData.stress.timeline.map(p => p.t),
+                    datasets: [{
+                        label: 'Стрес',
+                        data: appData.stress.timeline.map(p => p.v),
+                        borderColor: '#22d3ee',
+                        backgroundColor: 'rgba(34, 211, 238, 0.08)',
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        tension: 0.35,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: 'rgba(255,255,255,0.03)' }, ticks: { color: '#64748b', maxTicksLimit: 8, font: { size: 10 } } },
+                        y: { min: 0, max: 3.0, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b', stepSize: 1.0, font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
