@@ -37,5 +37,6 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/whoop_widget_info" />
         </receiver>
+        <receiver android:name="com.whoop.fitness.analyzer.InstallResultReceiver" android:exported="false" />
     </application>
 </manifest>

@@ -116,10 +116,11 @@
     .end annotation
 
     iget-object v0, p0, Lcom/whoop/fitness/analyzer/BridgeInterface;->activity:Landroid/app/Activity;
-    new-instance v1, Lcom/whoop/fitness/analyzer/UpdateInstaller;
-    invoke-direct {v1, v0, p1}, Lcom/whoop/fitness/analyzer/UpdateInstaller;-><init>(Landroid/app/Activity;Ljava/lang/String;)V
-    new-instance v2, Ljava/lang/Thread;
-    invoke-direct {v2, v1}, Ljava/lang/Thread;-><init>(Ljava/lang/Runnable;)V
-    invoke-virtual {v2}, Ljava/lang/Thread;->start()V
+    iget-object v1, p0, Lcom/whoop/fitness/analyzer/BridgeInterface;->webView:Landroid/webkit/WebView;
+    new-instance v2, Lcom/whoop/fitness/analyzer/UpdateInstaller;
+    invoke-direct {v2, v0, v1, p1}, Lcom/whoop/fitness/analyzer/UpdateInstaller;-><init>(Landroid/app/Activity;Landroid/webkit/WebView;Ljava/lang/String;)V
+    new-instance v0, Ljava/lang/Thread;
+    invoke-direct {v0, v2}, Ljava/lang/Thread;-><init>(Ljava/lang/Runnable;)V
+    invoke-virtual {v0}, Ljava/lang/Thread;->start()V
     return-void
 .end method
