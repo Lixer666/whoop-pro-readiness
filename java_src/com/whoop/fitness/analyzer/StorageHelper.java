@@ -6,14 +6,20 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.Environment;
 import java.io.File;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 public class StorageHelper {
     private static String sFoundDbPath = "";
     private static long sFileLastModified = 0L;
 
-    public static String getFoundDbPath() {
-        return sFoundDbPath;
-    }
+    public static String getFoundDbPath() { return sFoundDbPath; }
 
     public static void savePref(Context ctx, String key, String val) {
         if (ctx == null) return;
@@ -52,9 +58,7 @@ public class StorageHelper {
                 }
             }
             return best;
-        } catch (Exception e) {
-            return null;
-        }
+        } catch (Exception e) { return null; }
     }
 
     public static String getBridgeDbJson() {
@@ -69,133 +73,217 @@ public class StorageHelper {
         } catch (Exception e) {
             return "{\"error\":\"" + String.valueOf(e.getMessage()).replace("\"", "'") + "\"}";
         } finally {
-            if (db != null) {
-                try { db.close(); } catch (Exception ignored) {}
-            }
+            if (db != null) { try { db.close(); } catch (Exception ignored) {} }
         }
     }
 
-    private static int queryInt(SQLiteDatabase db, String sql, int defVal) {
-        Cursor c = null;
-        try {
-            c = db.rawQuery(sql, null);
-            if (c != null && c.moveToFirst()) return c.getInt(0);
-        } catch (Exception ignored) {
-        } finally {
-            if (c != null) c.close();
-        }
-        return defVal;
-    }
-
-    private static long queryLong(SQLiteDatabase db, String sql, long defVal) {
-        Cursor c = null;
-        try {
-            c = db.rawQuery(sql, null);
-            if (c != null && c.moveToFirst()) return c.getLong(0);
-        } catch (Exception ignored) {
-        } finally {
-            if (c != null) c.close();
-        }
-        return defVal;
+    private static double percentile(List<Integer> sorted, double p) {
+        if (sorted.isEmpty()) return 0.0;
+        double k = (sorted.size() - 1) * (p / 100.0);
+        int f = (int) Math.floor(k);
+        int c = (int) Math.ceil(k);
+        if (f == c) return sorted.get(f);
+        return sorted.get(f) * (c - k) + sorted.get(c) * (k - f);
     }
 
     private static String extractMetrics(SQLiteDatabase db) {
-        int battery = queryInt(db, "SELECT LEVEL FROM BATTERY_LEVEL ORDER BY TIMESTAMP DESC LIMIT 1", 44);
-        int sleepScore = 86, deepSleep = 64, rhr = 55, hrv = 75;
-        long bedTime = 0, riseTime = 0;
-        Cursor cs = db.rawQuery("SELECT SLEEP_SCORE, DEEP_PART, BED_TIME, RISING_TIME, AVG_HEART_RATE, AVG_HRV FROM HUAWEI_SLEEP_STATS_SAMPLE ORDER BY BED_TIME DESC LIMIT 1", null);
+        SimpleDateFormat df = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+        StringBuilder sb = new StringBuilder();
+        sb.append("{\"file_last_modified\":").append(sFileLastModified);
+
+        // 1. sleeps_30d (valid BED_TIME > 0, chronological ASC)
+        List<String> sleepJsons = new ArrayList<>();
+        Map<String, Long> dateRangeStart = new HashMap<>();
+        Cursor cs = db.rawQuery(
+            "SELECT BED_TIME, RISING_TIME, SLEEP_SCORE, DEEP_PART, AVG_HEART_RATE, AVG_HRV, COALESCE(AVG_OXYGEN_SATURATION, 98) " +
+            "FROM HUAWEI_SLEEP_STATS_SAMPLE WHERE BED_TIME > 0 AND RISING_TIME > BED_TIME ORDER BY BED_TIME DESC LIMIT 30", null);
         if (cs != null) {
-            if (cs.moveToFirst()) {
-                sleepScore = cs.getInt(0);
-                deepSleep = cs.getInt(1);
-                bedTime = cs.getLong(2);
-                riseTime = cs.getLong(3);
-                rhr = cs.getInt(4);
-                hrv = cs.getInt(5);
+            while (cs.moveToNext()) {
+                long bedMs = cs.getLong(0);
+                long riseMs = cs.getLong(1);
+                long bS = bedMs / 1000L;
+                long rS = riseMs / 1000L;
+                double durMin = (rS - bS) / 60.0;
+                int score = cs.getInt(2);
+                int deep = cs.getInt(3);
+                int rhr = cs.getInt(4);
+                int hrv = cs.getInt(5);
+                int spo2 = cs.getInt(6);
+
+                // REM minutes
+                int rem = 0;
+                Cursor cr = db.rawQuery("SELECT COUNT(*) FROM HUAWEI_SLEEP_STAGE_SAMPLE WHERE STAGE = 3 AND TIMESTAMP BETWEEN ? AND ?",
+                    new String[]{String.valueOf(bS), String.valueOf(rS)});
+                if (cr != null) { if (cr.moveToFirst()) rem = cr.getInt(0); cr.close(); }
+
+                // HR Dip & Nadir from HUAWEI_ACTIVITY_SAMPLE
+                List<Integer> sleepHrs = new ArrayList<>();
+                double nadirPct = 50.0;
+                Cursor ch = db.rawQuery("SELECT TIMESTAMP, HEART_RATE FROM HUAWEI_ACTIVITY_SAMPLE WHERE TIMESTAMP BETWEEN ? AND ? AND HEART_RATE > 30 AND HEART_RATE < 220 ORDER BY TIMESTAMP",
+                    new String[]{String.valueOf(bS), String.valueOf(rS)});
+                int minHr = 999;
+                long minTs = bS;
+                if (ch != null) {
+                    while (ch.moveToNext()) {
+                        long ts = ch.getLong(0);
+                        int hr = ch.getInt(1);
+                        sleepHrs.add(hr);
+                        if (hr < minHr) { minHr = hr; minTs = ts; }
+                    }
+                    ch.close();
+                }
+                if (rS > bS && minHr < 999) nadirPct = ((minTs - bS) * 100.0) / (rS - bS);
+
+                List<Integer> dayHrs = new ArrayList<>();
+                Cursor cdh = db.rawQuery("SELECT HEART_RATE FROM HUAWEI_ACTIVITY_SAMPLE WHERE TIMESTAMP BETWEEN ? AND ? AND HEART_RATE > 40 AND HEART_RATE < 200",
+                    new String[]{String.valueOf(bS - 6 * 3600L), String.valueOf(bS)});
+                if (cdh != null) {
+                    while (cdh.moveToNext()) dayHrs.add(cdh.getInt(0));
+                    cdh.close();
+                }
+                double hrDip = 0.0;
+                if (dayHrs.size() >= 5 && sleepHrs.size() >= 5) {
+                    Collections.sort(dayHrs);
+                    Collections.sort(sleepHrs);
+                    double mDay = percentile(dayHrs, 50);
+                    double mSlp = percentile(sleepHrs, 50);
+                    if (mDay > 0) hrDip = (mDay - mSlp) / mDay * 100.0;
+                }
+
+                String dateStr = df.format(new Date(riseMs));
+                Date bedDt = new Date(bedMs);
+                double bedH = bedDt.getHours() + bedDt.getMinutes() / 60.0;
+                if (bedH < 12.0) bedH += 24.0;
+
+                // Steps & day stress for this date
+                long dayStartS = (riseMs / 1000L) - ((new Date(riseMs).getHours() * 3600L) + (new Date(riseMs).getMinutes() * 60L));
+                long dayEndS = dayStartS + 86400L;
+                dateRangeStart.put(dateStr, dayStartS);
+
+                int steps = 0;
+                Cursor cst = db.rawQuery("SELECT COALESCE(SUM(STEPS), 0) FROM HUAWEI_ACTIVITY_SAMPLE WHERE STEPS > 0 AND TIMESTAMP BETWEEN ? AND ?",
+                    new String[]{String.valueOf(dayStartS), String.valueOf(dayEndS)});
+                if (cst != null) { if (cst.moveToFirst()) steps = cst.getInt(0); cst.close(); }
+
+                List<Integer> stVals = new ArrayList<>();
+                Cursor cstr = db.rawQuery("SELECT STRESS FROM HUAWEI_STRESS_SAMPLE WHERE TIMESTAMP BETWEEN ? AND ? AND STRESS > 0",
+                    new String[]{String.valueOf(dayStartS * 1000L), String.valueOf(dayEndS * 1000L)});
+                if (cstr != null) {
+                    while (cstr.moveToNext()) stVals.add(cstr.getInt(0));
+                    cstr.close();
+                }
+                double dayStress = 30.0, stressP90 = 30.0;
+                if (!stVals.isEmpty()) {
+                    double sum = 0;
+                    for (int v : stVals) sum += v;
+                    dayStress = sum / stVals.size();
+                    Collections.sort(stVals);
+                    stressP90 = percentile(stVals, 90);
+                }
+
+                StringBuilder sj = new StringBuilder();
+                sj.append("{\"date\":\"").append(dateStr).append("\"")
+                  .append(",\"sleep_h\":").append(String.format(Locale.US, "%.2f", durMin / 60.0))
+                  .append(",\"bed_h\":").append(String.format(Locale.US, "%.2f", bedH))
+                  .append(",\"score\":").append(score)
+                  .append(",\"deep\":").append(deep)
+                  .append(",\"rem\":").append(rem)
+                  .append(",\"rhr\":").append(rhr)
+                  .append(",\"hrv\":").append(hrv)
+                  .append(",\"spo2\":").append(spo2)
+                  .append(",\"hr_dip\":").append(String.format(Locale.US, "%.1f", hrDip))
+                  .append(",\"hr_nadir_pct\":").append(String.format(Locale.US, "%.0f", nadirPct))
+                  .append(",\"steps\":").append(steps)
+                  .append(",\"day_stress\":").append(String.format(Locale.US, "%.1f", dayStress))
+                  .append(",\"stress_p90\":").append(String.format(Locale.US, "%.1f", stressP90))
+                  .append("}");
+                sleepJsons.add(sj.toString());
             }
             cs.close();
         }
-        int totalWorkouts = queryInt(db, "SELECT COUNT(*) FROM HUAWEI_WORKOUT_SUMMARY_SAMPLE", 0);
-        int lastCal = 0, lastMin = 0;
-        Cursor cw = db.rawQuery("SELECT CALORIES, TOTAL_TIME FROM HUAWEI_WORKOUT_SUMMARY_SAMPLE ORDER BY START_TIMESTAMP DESC LIMIT 1", null);
+        Collections.reverse(sleepJsons);
+        sb.append(",\"sleeps_30d\":[");
+        for (int i = 0; i < sleepJsons.size(); i++) {
+            if (i > 0) sb.append(",");
+            sb.append(sleepJsons.get(i));
+        }
+        sb.append("]");
+
+        // 2. workouts_30d (TYPE = -116, last 30)
+        List<String> wJsons = new ArrayList<>();
+        Cursor cw = db.rawQuery(
+            "SELECT WORKOUT_ID, START_TIMESTAMP, END_TIMESTAMP, CALORIES, TOTAL_TIME FROM HUAWEI_WORKOUT_SUMMARY_SAMPLE WHERE TYPE = -116 ORDER BY START_TIMESTAMP DESC LIMIT 30", null);
         if (cw != null) {
-            if (cw.moveToFirst()) {
-                lastCal = cw.getInt(0);
-                lastMin = cw.getInt(1) / 60;
+            while (cw.moveToNext()) {
+                long wid = cw.getLong(0);
+                long stS = cw.getLong(1);
+                long enS = cw.getLong(2);
+                int cal = cw.getInt(3);
+                double durMin = cw.getInt(4) / 60.0;
+                String dStr = df.format(new Date(stS * 1000L));
+
+                List<Integer> whr = new ArrayList<>();
+                Cursor cwd = db.rawQuery("SELECT HEART_RATE FROM HUAWEI_WORKOUT_DATA_SAMPLE WHERE WORKOUT_ID = ? AND HEART_RATE > 30 ORDER BY TIMESTAMP",
+                    new String[]{String.valueOf(wid)});
+                if (cwd != null) {
+                    while (cwd.moveToNext()) whr.add(cwd.getInt(0));
+                    cwd.close();
+                }
+                double avgHr = 110.0, sawtooth = 30.0, drift = 0.0;
+                if (!whr.isEmpty()) {
+                    double sum = 0;
+                    for (int h : whr) sum += h;
+                    avgHr = sum / whr.size();
+                    if (whr.size() >= 40) {
+                        double sawSum = 0; int sawCnt = 0;
+                        for (int k = 0; k + 12 <= whr.size(); k += 36) {
+                            int endK = Math.min(k + 36, whr.size());
+                            int mn = 999, mx = 0;
+                            for (int j = k; j < endK; j++) {
+                                int h = whr.get(j);
+                                if (h < mn) mn = h;
+                                if (h > mx) mx = h;
+                            }
+                            sawSum += (mx - mn); sawCnt++;
+                        }
+                        if (sawCnt > 0) sawtooth = sawSum / sawCnt;
+                        int mid = whr.size() / 2;
+                        List<Integer> h1 = new ArrayList<>(whr.subList(0, mid));
+                        List<Integer> h2 = new ArrayList<>(whr.subList(mid, whr.size()));
+                        Collections.sort(h1);
+                        Collections.sort(h2);
+                        drift = percentile(h2, 25) - percentile(h1, 25);
+                    }
+                }
+                // Pre-workout 3h stress
+                double stressPre = -1.0;
+                Cursor cpre = db.rawQuery("SELECT AVG(STRESS) FROM HUAWEI_STRESS_SAMPLE WHERE STRESS > 0 AND TIMESTAMP BETWEEN ? AND ?",
+                    new String[]{String.valueOf((stS - 3 * 3600L) * 1000L), String.valueOf(stS * 1000L)});
+                if (cpre != null) {
+                    if (cpre.moveToFirst() && !cpre.isNull(0)) stressPre = cpre.getDouble(0);
+                    cpre.close();
+                }
+
+                StringBuilder wj = new StringBuilder();
+                wj.append("{\"date\":\"").append(dStr).append("\"")
+                  .append(",\"start\":").append(stS)
+                  .append(",\"end\":").append(enS)
+                  .append(",\"cal\":").append(cal)
+                  .append(",\"min\":").append(String.format(Locale.US, "%.1f", durMin))
+                  .append(",\"avg_hr\":").append(String.format(Locale.US, "%.1f", avgHr))
+                  .append(",\"sawtooth\":").append(String.format(Locale.US, "%.1f", sawtooth))
+                  .append(",\"drift\":").append(String.format(Locale.US, "%.1f", drift))
+                  .append(",\"stress_pre\":").append(String.format(Locale.US, "%.1f", stressPre))
+                  .append("}");
+                wJsons.add(wj.toString());
             }
             cw.close();
         }
-        int sleepTotalMin = (int) ((riseTime - bedTime) / 60000L);
-        int sleepHrs = Math.max(0, sleepTotalMin / 60);
-        int sleepMins = Math.max(0, sleepTotalMin % 60);
-
-        StringBuilder sb = new StringBuilder();
-        sb.append("{\"battery\":").append(battery)
-          .append(",\"sleep_score\":").append(sleepScore)
-          .append(",\"deep_sleep\":").append(deepSleep)
-          .append(",\"sleep_hrs\":").append(sleepHrs)
-          .append(",\"sleep_mins\":").append(sleepMins)
-          .append(",\"rhr\":").append(rhr)
-          .append(",\"hrv\":").append(hrv)
-          .append(",\"last_workout_cal\":").append(lastCal)
-          .append(",\"last_workout_min\":").append(lastMin)
-          .append(",\"total_workouts\":").append(totalWorkouts)
-          .append(",\"file_last_modified\":").append(sFileLastModified);
-
-        sb.append(",\"steps\":").append(queryInt(db, "SELECT COALESCE(SUM(STEPS), 0) FROM HUAWEI_ACTIVITY_SAMPLE WHERE STEPS > 0 AND TIMESTAMP >= (SELECT COALESCE(MAX(RISING_TIME)/1000, 0) FROM HUAWEI_SLEEP_STATS_SAMPLE)", 0));
-        sb.append(",\"rem_sleep_min\":").append(queryInt(db, "SELECT COUNT(*) FROM HUAWEI_SLEEP_STAGE_SAMPLE WHERE STAGE = 3 AND TIMESTAMP >= (SELECT COALESCE(MAX(BED_TIME)/1000, 0) FROM HUAWEI_SLEEP_STATS_SAMPLE)", 0));
-        sb.append(",\"spo2_avg\":").append(queryInt(db, "SELECT COALESCE(AVG_OXYGEN_SATURATION, 98) FROM HUAWEI_SLEEP_STATS_SAMPLE ORDER BY BED_TIME DESC LIMIT 1", 98));
-        sb.append(",\"high_hr_min\":").append(queryInt(db, "SELECT COUNT(*) / 12 FROM HUAWEI_WORKOUT_DATA_SAMPLE WHERE HEART_RATE > 145 AND WORKOUT_ID = (SELECT WORKOUT_ID FROM HUAWEI_WORKOUT_SUMMARY_SAMPLE WHERE TYPE = -116 ORDER BY START_TIMESTAMP DESC LIMIT 1)", 0));
-        sb.append(",\"latest_record_ts\":").append(queryLong(db, "SELECT COALESCE(MAX(TIMESTAMP), 0) FROM HUAWEI_ACTIVITY_SAMPLE", 0L));
-
-        // workouts[]
-        sb.append(",\"workouts\":[");
-        Cursor cws = db.rawQuery("SELECT START_TIMESTAMP, END_TIMESTAMP, CALORIES, TOTAL_TIME, TYPE, MIN_HEART_RATE_PEAK, MAX_HEART_RATE_PEAK FROM HUAWEI_WORKOUT_SUMMARY_SAMPLE WHERE TYPE = -116 ORDER BY START_TIMESTAMP DESC LIMIT 20", null);
-        if (cws != null) {
-            int i = 0;
-            while (cws.moveToNext()) {
-                if (i++ > 0) sb.append(",");
-                sb.append("{\"start\":").append(cws.getLong(0))
-                  .append(",\"end\":").append(cws.getLong(1))
-                  .append(",\"cal\":").append(cws.getInt(2))
-                  .append(",\"min\":").append(cws.getInt(3) / 60)
-                  .append(",\"type\":").append(cws.getInt(4))
-                  .append(",\"min_hr\":").append(cws.getInt(5))
-                  .append(",\"max_hr\":").append(cws.getInt(6)).append("}");
-            }
-            cws.close();
-        }
-        sb.append("]");
-
-        // sleeps[]
-        sb.append(",\"sleeps\":[");
-        Cursor css = db.rawQuery("SELECT BED_TIME, RISING_TIME, SLEEP_SCORE, DEEP_PART, AVG_HEART_RATE, AVG_HRV FROM HUAWEI_SLEEP_STATS_SAMPLE ORDER BY BED_TIME DESC LIMIT 7", null);
-        if (css != null) {
-            int i = 0;
-            while (css.moveToNext()) {
-                if (i++ > 0) sb.append(",");
-                sb.append("{\"bed\":").append(css.getLong(0))
-                  .append(",\"rise\":").append(css.getLong(1))
-                  .append(",\"score\":").append(css.getInt(2))
-                  .append(",\"deep\":").append(css.getInt(3))
-                  .append(",\"rhr\":").append(css.getInt(4))
-                  .append(",\"hrv\":").append(css.getInt(5)).append("}");
-            }
-            css.close();
-        }
-        sb.append("]");
-
-        // stresses[]
-        sb.append(",\"stresses\":[");
-        Cursor cst = db.rawQuery("SELECT TIMESTAMP, STRESS FROM HUAWEI_STRESS_SAMPLE ORDER BY TIMESTAMP DESC LIMIT 6", null);
-        if (cst != null) {
-            int i = 0;
-            while (cst.moveToNext()) {
-                if (i++ > 0) sb.append(",");
-                sb.append("{\"ts\":").append(cst.getLong(0))
-                  .append(",\"val\":").append(cst.getInt(1)).append("}");
-            }
-            cst.close();
+        Collections.reverse(wJsons);
+        sb.append(",\"workouts_30d\":[");
+        for (int i = 0; i < wJsons.size(); i++) {
+            if (i > 0) sb.append(",");
+            sb.append(wJsons.get(i));
         }
         sb.append("]}");
         return sb.toString();

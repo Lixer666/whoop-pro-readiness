@@ -63,26 +63,16 @@ public class WhoopWidgetProvider extends AppWidgetProvider {
             if (snap != null && !snap.isEmpty()) {
                 JSONObject j = new JSONObject(snap);
                 views.setTextViewText(resId(context, "w_readiness", "id"), j.optString("readiness_str", "--%"));
+                views.setTextViewText(resId(context, "w_verdict", "id"), j.optString("verdict_str", "RIR --"));
                 views.setTextViewText(resId(context, "w_file_time", "id"), j.optString("file_time_str", "Файл: --"));
-                views.setTextViewText(resId(context, "w_cns", "id"), j.optString("cns_str", "ЦНС --%"));
-                views.setTextViewText(resId(context, "w_sleep", "id"), j.optString("sleep_str", "Сон --г"));
-                views.setTextViewText(resId(context, "w_stress", "id"), j.optString("stress_str", "Стрес --"));
-                views.setTextViewText(resId(context, "w_steps", "id"), j.optString("steps_str", "Кроки --"));
-                views.setTextViewText(resId(context, "w_pull_label", "id"), j.optString("pull_str", "PULL"));
-                views.setProgressBar(resId(context, "w_pull_bar", "id"), 100, j.optInt("pull_pct", 0), false);
-                views.setTextViewText(resId(context, "w_push_label", "id"), j.optString("push_str", "PUSH"));
-                views.setProgressBar(resId(context, "w_push_bar", "id"), 100, j.optInt("push_pct", 0), false);
-                views.setTextViewText(resId(context, "w_legs_label", "id"), j.optString("legs_str", "LEGS"));
-                views.setProgressBar(resId(context, "w_legs_bar", "id"), 100, j.optInt("legs_pct", 0), false);
-                views.setTextViewText(resId(context, "w_plan", "id"), j.optString("plan_str", "Готово"));
-            } else {
-                String raw = StorageHelper.getBridgeDbJson();
-                if (raw != null && raw.startsWith("{") && !raw.contains("\"error\"")) {
-                    JSONObject j = new JSONObject(raw);
-                    views.setTextViewText(resId(context, "w_sleep", "id"), "Сон " + j.optInt("sleep_hrs", 0) + "г");
-                    views.setTextViewText(resId(context, "w_steps", "id"), "Кроки " + j.optInt("steps", 0));
-                    views.setTextViewText(resId(context, "w_plan", "id"), "БД зчитана • Відкрийте додаток");
-                }
+                views.setTextViewText(resId(context, "w_sleep", "id"), j.optString("sleep_str", "Сон --%"));
+                views.setTextViewText(resId(context, "w_rec", "id"), j.optString("rec_str", "Відн. --%"));
+                views.setTextViewText(resId(context, "w_health", "id"), j.optString("health_str", "Здор. --%"));
+                views.setTextViewText(resId(context, "w_risk", "id"), j.optString("risk_str", "Ризик --%"));
+                views.setTextViewText(resId(context, "w_anab_label", "id"), j.optString("anab_str", "Ресурси росту"));
+                views.setProgressBar(resId(context, "w_anab_bar", "id"), 100, j.optInt("anab_pct", 0), false);
+                views.setTextViewText(resId(context, "w_sess_label", "id"), j.optString("sess_str", "Остання сесія"));
+                views.setProgressBar(resId(context, "w_sess_bar", "id"), 100, j.optInt("sess_pct", 0), false);
             }
             mgr.updateAppWidget(appWidgetId, views);
         } catch (Throwable t) {

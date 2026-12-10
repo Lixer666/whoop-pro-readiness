@@ -29,16 +29,6 @@ public class BridgeInterface {
     }
 
     @JavascriptInterface
-    public void saveSplitMap(String mapJson) {
-        StorageHelper.savePref(activity, "workout_split_map", mapJson);
-    }
-
-    @JavascriptInterface
-    public String getSplitMap() {
-        return StorageHelper.getPref(activity, "workout_split_map", "{}");
-    }
-
-    @JavascriptInterface
     public void saveBodyProfile(String profileJson) {
         StorageHelper.savePref(activity, "body_profile", profileJson);
     }

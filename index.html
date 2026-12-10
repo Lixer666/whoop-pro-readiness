@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>WHOOP Hypertrophy & Readiness</title>
+    <title>WHOOP Pro v1.3.0</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
@@ -36,23 +36,24 @@
         }
         .app-title { font-weight: 800; font-size: 13px; letter-spacing: 0.5px; }
         .app-subtitle { font-size: 10px; color: #64748b; }
+        .hdr-actions { display: flex; align-items: center; gap: 6px; }
         .btn-refresh {
             background: rgba(255, 255, 255, 0.06);
             border: 1px solid rgba(255, 255, 255, 0.1);
-            color: #34d399; padding: 6px 12px; border-radius: 10px;
-            font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 5px; cursor: pointer;
+            color: #34d399; padding: 6px 10px; border-radius: 10px;
+            font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 4px; cursor: pointer;
         }
         .btn-refresh:active { transform: scale(0.96); }
 
         /* MAIN GAUGE */
-        .gauge-section { display: flex; flex-direction: column; align-items: center; margin: 4px 0 10px 0; }
+        .gauge-section { display: flex; flex-direction: column; align-items: center; margin: 4px 0 8px 0; }
         .gauge-svg-wrap { position: relative; width: 200px; height: 200px; }
         .gauge-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
         .gauge-bg { fill: none; stroke: rgba(255, 255, 255, 0.06); stroke-width: 14; }
         .gauge-progress {
             fill: none; stroke-width: 14; stroke-linecap: round;
             stroke-dasharray: 553; stroke-dashoffset: 553;
-            transition: stroke-dashoffset 1.2s cubic-bezier(0.16, 1, 0.3, 1), stroke 0.5s ease;
+            transition: stroke-dashoffset 1.0s cubic-bezier(0.16, 1, 0.3, 1), stroke 0.4s ease;
         }
         .gauge-inner-content {
             position: absolute; inset: 0; display: flex; flex-direction: column;
@@ -67,708 +68,24 @@
             display: flex; align-items: center; gap: 6px; border: 1px solid transparent;
         }
 
-        /* SUB-GAUGES */
-        .section-box {
-            margin-top: 10px; background: rgba(0, 0, 0, 0.25);
-            border-radius: 16px; padding: 12px; border: 1px solid rgba(255, 255, 255, 0.05);
+        /* 2x3 MODULE CARDS */
+        .modules-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-top: 4px; }
+        .mod-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 16px;
+            padding: 11px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
         }
-        .section-header {
-            font-size: 10px; font-weight: 800; color: #64748b;
-            text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 9px;
-            display: flex; justify-content: space-between; align-items: center;
-        }
-        .sub-bar-row { margin-bottom: 9px; }
-        .sub-bar-row:last-child { margin-bottom: 0; }
-        .sub-bar-label { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 700; margin-bottom: 4px; }
-        .sub-bar-title { display: flex; align-items: center; gap: 6px; color: #cbd5e1; }
-        .sub-bar-meta { font-size: 10px; color: #94a3b8; font-weight: 600; }
-        .sub-track { width: 100%; height: 7px; background: rgba(255, 255, 255, 0.08); border-radius: 4px; overflow: hidden; }
-        .sub-fill { height: 100%; border-radius: 4px; transition: width 1s ease, background-color 0.4s ease; }
-
-        .metrics-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 10px; }
-        .metric-tile {
-            background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.05);
-            border-radius: 12px; padding: 8px; text-align: center;
-        }
-        .metric-title { font-size: 9px; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 2px; }
-        .metric-val { font-size: 14px; font-weight: 800; color: #fff; }
-        .metric-note { font-size: 9px; color: #94a3b8; margin-top: 1px; }
-
-        /* PLAN CARD */
-        .plan-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
-        .plan-title { font-size: 13px; font-weight: 800; color: #fff; }
-        .plan-mode {
-            font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 8px;
-            background: rgba(16, 185, 129, 0.15); color: #34d399; white-space: nowrap;
-        }
-        .plan-advice { font-size: 11px; line-height: 1.45; color: #cbd5e1; margin-bottom: 10px; }
-        .split-switcher { display: flex; gap: 6px; margin-bottom: 10px; }
-        .split-btn {
-            flex: 1; padding: 6px 0; border-radius: 10px; font-size: 10.5px; font-weight: 800;
-            border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.04);
-            color: #94a3b8; cursor: pointer; text-align: center;
-        }
-        .split-btn.active {
-            background: rgba(56, 189, 248, 0.18); border-color: #38bdf8; color: #38bdf8;
-        }
-        .exercise-list { display: flex; flex-direction: column; gap: 6px; }
-        .exercise-item {
-            display: flex; justify-content: space-between; align-items: center;
-            background: rgba(255, 255, 255, 0.03); border-radius: 10px; padding: 7px 10px;
-            font-size: 11px;
-        }
-        .ex-name { font-weight: 700; color: #e2e8f0; }
-        .ex-rx { font-size: 10px; color: #34d399; font-weight: 700; text-align: right; }
-
-        /* RECENT WORKOUTS */
-        .workout-row {
-            display: flex; justify-content: space-between; align-items: center;
-            padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.05); font-size: 11px;
-        }
-        .workout-row:last-child { border-bottom: none; padding-bottom: 0; }
-        .w-info { display: flex; flex-direction: column; gap: 2px; }
-        .w-date { font-weight: 700; color: #e2e8f0; }
-        .w-stats { font-size: 9.5px; color: #94a3b8; }
-        .w-pills { display: flex; gap: 4px; }
-        .w-pill {
-            padding: 4px 7px; border-radius: 7px; font-size: 9.5px; font-weight: 800;
-            background: rgba(255, 255, 255, 0.05); color: #64748b; border: 1px solid transparent; cursor: pointer;
-        }
-        .w-pill.active-PULL { background: rgba(56, 189, 248, 0.2); color: #38bdf8; border-color: rgba(56, 189, 248, 0.4); }
-        .w-pill.active-PUSH { background: rgba(251, 191, 36, 0.2); color: #fbbf24; border-color: rgba(251, 191, 36, 0.4); }
-        .w-pill.active-LEGS { background: rgba(167, 139, 250, 0.2); color: #a78bfa; border-color: rgba(167, 139, 250, 0.4); }
-
+        .mod-head { display: flex; justify-content: space-between; align-items: center; font-size: 10px; font-weight: 800; color: #94a3b8; text-transform: uppercase; }
+        .mod-val { font-size: 22px; font-weight: 900; line-height: 1.1; }
+        .mod-track { width: 100%; height: 5px; background: rgba(255, 255, 255, 0.08); border-radius: 3px; overflow: hidden; }
+        .mod-fill { height: 100%; border-radius: 3px; transition: width 0.8s ease; }
+        .mod-meta { font-size: 9.5px; color: #cbd5e1; line-height: 1.35; }
         .footer-status { font-size: 9.5px; color: #475569; text-align: center; margin-top: 4px; }
     </style>
-
-<style>
-/* Essential fallback CSS for WebView */
-.grid { display: grid; }
-.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.flex { display: flex; }
-.flex-col { flex-direction: column; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.justify-center { justify-content: center; }
-.space-x-1 > * + * { margin-left: 0.25rem; }
-.space-x-2 > * + * { margin-left: 0.5rem; }
-.space-y-2 > * + * { margin-top: 0.5rem; }
-.space-y-4 > * + * { margin-top: 1rem; }
-.gap-3 { gap: 0.75rem; }
-.p-4 { padding: 1rem; }
-.px-4 { padding-left: 1rem; padding-right: 1rem; }
-.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
-.rounded-2xl { border-radius: 1rem; }
-.rounded-3xl { border-radius: 1.5rem; }
-.text-white { color: #ffffff; }
-.text-emerald-400 { color: #34d399; }
-.text-slate-400 { color: #94a3b8; }
-.text-slate-300 { color: #cbd5e1; }
-.text-xs { font-size: 0.75rem; line-height: 1rem; }
-.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
-.font-black { font-weight: 900; }
-.font-bold { font-weight: 700; }
-.font-extrabold { font-weight: 800; }
-.w-full { width: 100%; }
-.h-48 { height: 12rem; }
-.h-56 { height: 14rem; }
-.h-64 { height: 16rem; }
-canvas { display: block; max-width: 100%; }
-</style>
-
-
-<style>
-/* Essential fallback CSS for WebView */
-.grid { display: grid; }
-.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.flex { display: flex; }
-.flex-col { flex-direction: column; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.justify-center { justify-content: center; }
-.space-x-1 > * + * { margin-left: 0.25rem; }
-.space-x-2 > * + * { margin-left: 0.5rem; }
-.space-y-2 > * + * { margin-top: 0.5rem; }
-.space-y-4 > * + * { margin-top: 1rem; }
-.gap-3 { gap: 0.75rem; }
-.p-4 { padding: 1rem; }
-.px-4 { padding-left: 1rem; padding-right: 1rem; }
-.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
-.rounded-2xl { border-radius: 1rem; }
-.rounded-3xl { border-radius: 1.5rem; }
-.text-white { color: #ffffff; }
-.text-emerald-400 { color: #34d399; }
-.text-slate-400 { color: #94a3b8; }
-.text-slate-300 { color: #cbd5e1; }
-.text-xs { font-size: 0.75rem; line-height: 1rem; }
-.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
-.font-black { font-weight: 900; }
-.font-bold { font-weight: 700; }
-.font-extrabold { font-weight: 800; }
-.w-full { width: 100%; }
-.h-48 { height: 12rem; }
-.h-56 { height: 14rem; }
-.h-64 { height: 16rem; }
-canvas { display: block; max-width: 100%; }
-</style>
-
-
-<style>
-/* Essential fallback CSS for WebView */
-.grid { display: grid; }
-.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.flex { display: flex; }
-.flex-col { flex-direction: column; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.justify-center { justify-content: center; }
-.space-x-1 > * + * { margin-left: 0.25rem; }
-.space-x-2 > * + * { margin-left: 0.5rem; }
-.space-y-2 > * + * { margin-top: 0.5rem; }
-.space-y-4 > * + * { margin-top: 1rem; }
-.gap-3 { gap: 0.75rem; }
-.p-4 { padding: 1rem; }
-.px-4 { padding-left: 1rem; padding-right: 1rem; }
-.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
-.rounded-2xl { border-radius: 1rem; }
-.rounded-3xl { border-radius: 1.5rem; }
-.text-white { color: #ffffff; }
-.text-emerald-400 { color: #34d399; }
-.text-slate-400 { color: #94a3b8; }
-.text-slate-300 { color: #cbd5e1; }
-.text-xs { font-size: 0.75rem; line-height: 1rem; }
-.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
-.font-black { font-weight: 900; }
-.font-bold { font-weight: 700; }
-.font-extrabold { font-weight: 800; }
-.w-full { width: 100%; }
-.h-48 { height: 12rem; }
-.h-56 { height: 14rem; }
-.h-64 { height: 16rem; }
-canvas { display: block; max-width: 100%; }
-</style>
-
-
-<style>
-/* Essential fallback CSS for WebView */
-.grid { display: grid; }
-.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.flex { display: flex; }
-.flex-col { flex-direction: column; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.justify-center { justify-content: center; }
-.space-x-1 > * + * { margin-left: 0.25rem; }
-.space-x-2 > * + * { margin-left: 0.5rem; }
-.space-y-2 > * + * { margin-top: 0.5rem; }
-.space-y-4 > * + * { margin-top: 1rem; }
-.gap-3 { gap: 0.75rem; }
-.p-4 { padding: 1rem; }
-.px-4 { padding-left: 1rem; padding-right: 1rem; }
-.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
-.rounded-2xl { border-radius: 1rem; }
-.rounded-3xl { border-radius: 1.5rem; }
-.text-white { color: #ffffff; }
-.text-emerald-400 { color: #34d399; }
-.text-slate-400 { color: #94a3b8; }
-.text-slate-300 { color: #cbd5e1; }
-.text-xs { font-size: 0.75rem; line-height: 1rem; }
-.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
-.font-black { font-weight: 900; }
-.font-bold { font-weight: 700; }
-.font-extrabold { font-weight: 800; }
-.w-full { width: 100%; }
-.h-48 { height: 12rem; }
-.h-56 { height: 14rem; }
-.h-64 { height: 16rem; }
-canvas { display: block; max-width: 100%; }
-</style>
-
-
-<style>
-/* Essential fallback CSS for WebView */
-.grid { display: grid; }
-.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.flex { display: flex; }
-.flex-col { flex-direction: column; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.justify-center { justify-content: center; }
-.space-x-1 > * + * { margin-left: 0.25rem; }
-.space-x-2 > * + * { margin-left: 0.5rem; }
-.space-y-2 > * + * { margin-top: 0.5rem; }
-.space-y-4 > * + * { margin-top: 1rem; }
-.gap-3 { gap: 0.75rem; }
-.p-4 { padding: 1rem; }
-.px-4 { padding-left: 1rem; padding-right: 1rem; }
-.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
-.rounded-2xl { border-radius: 1rem; }
-.rounded-3xl { border-radius: 1.5rem; }
-.text-white { color: #ffffff; }
-.text-emerald-400 { color: #34d399; }
-.text-slate-400 { color: #94a3b8; }
-.text-slate-300 { color: #cbd5e1; }
-.text-xs { font-size: 0.75rem; line-height: 1rem; }
-.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
-.font-black { font-weight: 900; }
-.font-bold { font-weight: 700; }
-.font-extrabold { font-weight: 800; }
-.w-full { width: 100%; }
-.h-48 { height: 12rem; }
-.h-56 { height: 14rem; }
-.h-64 { height: 16rem; }
-canvas { display: block; max-width: 100%; }
-</style>
-
-
-<style>
-/* Essential fallback CSS for WebView */
-.grid { display: grid; }
-.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.flex { display: flex; }
-.flex-col { flex-direction: column; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.justify-center { justify-content: center; }
-.space-x-1 > * + * { margin-left: 0.25rem; }
-.space-x-2 > * + * { margin-left: 0.5rem; }
-.space-y-2 > * + * { margin-top: 0.5rem; }
-.space-y-4 > * + * { margin-top: 1rem; }
-.gap-3 { gap: 0.75rem; }
-.p-4 { padding: 1rem; }
-.px-4 { padding-left: 1rem; padding-right: 1rem; }
-.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
-.rounded-2xl { border-radius: 1rem; }
-.rounded-3xl { border-radius: 1.5rem; }
-.text-white { color: #ffffff; }
-.text-emerald-400 { color: #34d399; }
-.text-slate-400 { color: #94a3b8; }
-.text-slate-300 { color: #cbd5e1; }
-.text-xs { font-size: 0.75rem; line-height: 1rem; }
-.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
-.font-black { font-weight: 900; }
-.font-bold { font-weight: 700; }
-.font-extrabold { font-weight: 800; }
-.w-full { width: 100%; }
-.h-48 { height: 12rem; }
-.h-56 { height: 14rem; }
-.h-64 { height: 16rem; }
-canvas { display: block; max-width: 100%; }
-</style>
-
-
-<style>
-/* Essential fallback CSS for WebView */
-.grid { display: grid; }
-.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.flex { display: flex; }
-.flex-col { flex-direction: column; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.justify-center { justify-content: center; }
-.space-x-1 > * + * { margin-left: 0.25rem; }
-.space-x-2 > * + * { margin-left: 0.5rem; }
-.space-y-2 > * + * { margin-top: 0.5rem; }
-.space-y-4 > * + * { margin-top: 1rem; }
-.gap-3 { gap: 0.75rem; }
-.p-4 { padding: 1rem; }
-.px-4 { padding-left: 1rem; padding-right: 1rem; }
-.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
-.rounded-2xl { border-radius: 1rem; }
-.rounded-3xl { border-radius: 1.5rem; }
-.text-white { color: #ffffff; }
-.text-emerald-400 { color: #34d399; }
-.text-slate-400 { color: #94a3b8; }
-.text-slate-300 { color: #cbd5e1; }
-.text-xs { font-size: 0.75rem; line-height: 1rem; }
-.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
-.font-black { font-weight: 900; }
-.font-bold { font-weight: 700; }
-.font-extrabold { font-weight: 800; }
-.w-full { width: 100%; }
-.h-48 { height: 12rem; }
-.h-56 { height: 14rem; }
-.h-64 { height: 16rem; }
-canvas { display: block; max-width: 100%; }
-</style>
-
-
-<style>
-/* Essential fallback CSS for WebView */
-.grid { display: grid; }
-.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.flex { display: flex; }
-.flex-col { flex-direction: column; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.justify-center { justify-content: center; }
-.space-x-1 > * + * { margin-left: 0.25rem; }
-.space-x-2 > * + * { margin-left: 0.5rem; }
-.space-y-2 > * + * { margin-top: 0.5rem; }
-.space-y-4 > * + * { margin-top: 1rem; }
-.gap-3 { gap: 0.75rem; }
-.p-4 { padding: 1rem; }
-.px-4 { padding-left: 1rem; padding-right: 1rem; }
-.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
-.rounded-2xl { border-radius: 1rem; }
-.rounded-3xl { border-radius: 1.5rem; }
-.text-white { color: #ffffff; }
-.text-emerald-400 { color: #34d399; }
-.text-slate-400 { color: #94a3b8; }
-.text-slate-300 { color: #cbd5e1; }
-.text-xs { font-size: 0.75rem; line-height: 1rem; }
-.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
-.font-black { font-weight: 900; }
-.font-bold { font-weight: 700; }
-.font-extrabold { font-weight: 800; }
-.w-full { width: 100%; }
-.h-48 { height: 12rem; }
-.h-56 { height: 14rem; }
-.h-64 { height: 16rem; }
-canvas { display: block; max-width: 100%; }
-</style>
-
-
-<style>
-/* Essential fallback CSS for WebView */
-.grid { display: grid; }
-.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.flex { display: flex; }
-.flex-col { flex-direction: column; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.justify-center { justify-content: center; }
-.space-x-1 > * + * { margin-left: 0.25rem; }
-.space-x-2 > * + * { margin-left: 0.5rem; }
-.space-y-2 > * + * { margin-top: 0.5rem; }
-.space-y-4 > * + * { margin-top: 1rem; }
-.gap-3 { gap: 0.75rem; }
-.p-4 { padding: 1rem; }
-.px-4 { padding-left: 1rem; padding-right: 1rem; }
-.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
-.rounded-2xl { border-radius: 1rem; }
-.rounded-3xl { border-radius: 1.5rem; }
-.text-white { color: #ffffff; }
-.text-emerald-400 { color: #34d399; }
-.text-slate-400 { color: #94a3b8; }
-.text-slate-300 { color: #cbd5e1; }
-.text-xs { font-size: 0.75rem; line-height: 1rem; }
-.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
-.font-black { font-weight: 900; }
-.font-bold { font-weight: 700; }
-.font-extrabold { font-weight: 800; }
-.w-full { width: 100%; }
-.h-48 { height: 12rem; }
-.h-56 { height: 14rem; }
-.h-64 { height: 16rem; }
-canvas { display: block; max-width: 100%; }
-</style>
-
-
-<style>
-/* Essential fallback CSS for WebView */
-.grid { display: grid; }
-.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.flex { display: flex; }
-.flex-col { flex-direction: column; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.justify-center { justify-content: center; }
-.space-x-1 > * + * { margin-left: 0.25rem; }
-.space-x-2 > * + * { margin-left: 0.5rem; }
-.space-y-2 > * + * { margin-top: 0.5rem; }
-.space-y-4 > * + * { margin-top: 1rem; }
-.gap-3 { gap: 0.75rem; }
-.p-4 { padding: 1rem; }
-.px-4 { padding-left: 1rem; padding-right: 1rem; }
-.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
-.rounded-2xl { border-radius: 1rem; }
-.rounded-3xl { border-radius: 1.5rem; }
-.text-white { color: #ffffff; }
-.text-emerald-400 { color: #34d399; }
-.text-slate-400 { color: #94a3b8; }
-.text-slate-300 { color: #cbd5e1; }
-.text-xs { font-size: 0.75rem; line-height: 1rem; }
-.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
-.font-black { font-weight: 900; }
-.font-bold { font-weight: 700; }
-.font-extrabold { font-weight: 800; }
-.w-full { width: 100%; }
-.h-48 { height: 12rem; }
-.h-56 { height: 14rem; }
-.h-64 { height: 16rem; }
-canvas { display: block; max-width: 100%; }
-</style>
-
-
-<style>
-/* Essential fallback CSS for WebView */
-.grid { display: grid; }
-.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.flex { display: flex; }
-.flex-col { flex-direction: column; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.justify-center { justify-content: center; }
-.space-x-1 > * + * { margin-left: 0.25rem; }
-.space-x-2 > * + * { margin-left: 0.5rem; }
-.space-y-2 > * + * { margin-top: 0.5rem; }
-.space-y-4 > * + * { margin-top: 1rem; }
-.gap-3 { gap: 0.75rem; }
-.p-4 { padding: 1rem; }
-.px-4 { padding-left: 1rem; padding-right: 1rem; }
-.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
-.rounded-2xl { border-radius: 1rem; }
-.rounded-3xl { border-radius: 1.5rem; }
-.text-white { color: #ffffff; }
-.text-emerald-400 { color: #34d399; }
-.text-slate-400 { color: #94a3b8; }
-.text-slate-300 { color: #cbd5e1; }
-.text-xs { font-size: 0.75rem; line-height: 1rem; }
-.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
-.font-black { font-weight: 900; }
-.font-bold { font-weight: 700; }
-.font-extrabold { font-weight: 800; }
-.w-full { width: 100%; }
-.h-48 { height: 12rem; }
-.h-56 { height: 14rem; }
-.h-64 { height: 16rem; }
-canvas { display: block; max-width: 100%; }
-</style>
-
-
-<style>
-/* Essential fallback CSS for WebView */
-.grid { display: grid; }
-.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.flex { display: flex; }
-.flex-col { flex-direction: column; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.justify-center { justify-content: center; }
-.space-x-1 > * + * { margin-left: 0.25rem; }
-.space-x-2 > * + * { margin-left: 0.5rem; }
-.space-y-2 > * + * { margin-top: 0.5rem; }
-.space-y-4 > * + * { margin-top: 1rem; }
-.gap-3 { gap: 0.75rem; }
-.p-4 { padding: 1rem; }
-.px-4 { padding-left: 1rem; padding-right: 1rem; }
-.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
-.rounded-2xl { border-radius: 1rem; }
-.rounded-3xl { border-radius: 1.5rem; }
-.text-white { color: #ffffff; }
-.text-emerald-400 { color: #34d399; }
-.text-slate-400 { color: #94a3b8; }
-.text-slate-300 { color: #cbd5e1; }
-.text-xs { font-size: 0.75rem; line-height: 1rem; }
-.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
-.font-black { font-weight: 900; }
-.font-bold { font-weight: 700; }
-.font-extrabold { font-weight: 800; }
-.w-full { width: 100%; }
-.h-48 { height: 12rem; }
-.h-56 { height: 14rem; }
-.h-64 { height: 16rem; }
-canvas { display: block; max-width: 100%; }
-</style>
-
-
-<style>
-/* Essential fallback CSS for WebView */
-.grid { display: grid; }
-.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.flex { display: flex; }
-.flex-col { flex-direction: column; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.justify-center { justify-content: center; }
-.space-x-1 > * + * { margin-left: 0.25rem; }
-.space-x-2 > * + * { margin-left: 0.5rem; }
-.space-y-2 > * + * { margin-top: 0.5rem; }
-.space-y-4 > * + * { margin-top: 1rem; }
-.gap-3 { gap: 0.75rem; }
-.p-4 { padding: 1rem; }
-.px-4 { padding-left: 1rem; padding-right: 1rem; }
-.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
-.rounded-2xl { border-radius: 1rem; }
-.rounded-3xl { border-radius: 1.5rem; }
-.text-white { color: #ffffff; }
-.text-emerald-400 { color: #34d399; }
-.text-slate-400 { color: #94a3b8; }
-.text-slate-300 { color: #cbd5e1; }
-.text-xs { font-size: 0.75rem; line-height: 1rem; }
-.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
-.font-black { font-weight: 900; }
-.font-bold { font-weight: 700; }
-.font-extrabold { font-weight: 800; }
-.w-full { width: 100%; }
-.h-48 { height: 12rem; }
-.h-56 { height: 14rem; }
-.h-64 { height: 16rem; }
-canvas { display: block; max-width: 100%; }
-</style>
-
-
-<style>
-/* Essential fallback CSS for WebView */
-.grid { display: grid; }
-.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.flex { display: flex; }
-.flex-col { flex-direction: column; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.justify-center { justify-content: center; }
-.space-x-1 > * + * { margin-left: 0.25rem; }
-.space-x-2 > * + * { margin-left: 0.5rem; }
-.space-y-2 > * + * { margin-top: 0.5rem; }
-.space-y-4 > * + * { margin-top: 1rem; }
-.gap-3 { gap: 0.75rem; }
-.p-4 { padding: 1rem; }
-.px-4 { padding-left: 1rem; padding-right: 1rem; }
-.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
-.rounded-2xl { border-radius: 1rem; }
-.rounded-3xl { border-radius: 1.5rem; }
-.text-white { color: #ffffff; }
-.text-emerald-400 { color: #34d399; }
-.text-slate-400 { color: #94a3b8; }
-.text-slate-300 { color: #cbd5e1; }
-.text-xs { font-size: 0.75rem; line-height: 1rem; }
-.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
-.font-black { font-weight: 900; }
-.font-bold { font-weight: 700; }
-.font-extrabold { font-weight: 800; }
-.w-full { width: 100%; }
-.h-48 { height: 12rem; }
-.h-56 { height: 14rem; }
-.h-64 { height: 16rem; }
-canvas { display: block; max-width: 100%; }
-</style>
-
-
-<style>
-/* Essential fallback CSS for WebView */
-.grid { display: grid; }
-.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.flex { display: flex; }
-.flex-col { flex-direction: column; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.justify-center { justify-content: center; }
-.space-x-1 > * + * { margin-left: 0.25rem; }
-.space-x-2 > * + * { margin-left: 0.5rem; }
-.space-y-2 > * + * { margin-top: 0.5rem; }
-.space-y-4 > * + * { margin-top: 1rem; }
-.gap-3 { gap: 0.75rem; }
-.p-4 { padding: 1rem; }
-.px-4 { padding-left: 1rem; padding-right: 1rem; }
-.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
-.rounded-2xl { border-radius: 1rem; }
-.rounded-3xl { border-radius: 1.5rem; }
-.text-white { color: #ffffff; }
-.text-emerald-400 { color: #34d399; }
-.text-slate-400 { color: #94a3b8; }
-.text-slate-300 { color: #cbd5e1; }
-.text-xs { font-size: 0.75rem; line-height: 1rem; }
-.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
-.font-black { font-weight: 900; }
-.font-bold { font-weight: 700; }
-.font-extrabold { font-weight: 800; }
-.w-full { width: 100%; }
-.h-48 { height: 12rem; }
-.h-56 { height: 14rem; }
-.h-64 { height: 16rem; }
-canvas { display: block; max-width: 100%; }
-</style>
-
-
-<style>
-/* Essential fallback CSS for WebView */
-.grid { display: grid; }
-.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.flex { display: flex; }
-.flex-col { flex-direction: column; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.justify-center { justify-content: center; }
-.space-x-1 > * + * { margin-left: 0.25rem; }
-.space-x-2 > * + * { margin-left: 0.5rem; }
-.space-y-2 > * + * { margin-top: 0.5rem; }
-.space-y-4 > * + * { margin-top: 1rem; }
-.gap-3 { gap: 0.75rem; }
-.p-4 { padding: 1rem; }
-.px-4 { padding-left: 1rem; padding-right: 1rem; }
-.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
-.rounded-2xl { border-radius: 1rem; }
-.rounded-3xl { border-radius: 1.5rem; }
-.text-white { color: #ffffff; }
-.text-emerald-400 { color: #34d399; }
-.text-slate-400 { color: #94a3b8; }
-.text-slate-300 { color: #cbd5e1; }
-.text-xs { font-size: 0.75rem; line-height: 1rem; }
-.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
-.font-black { font-weight: 900; }
-.font-bold { font-weight: 700; }
-.font-extrabold { font-weight: 800; }
-.w-full { width: 100%; }
-.h-48 { height: 12rem; }
-.h-56 { height: 14rem; }
-.h-64 { height: 16rem; }
-canvas { display: block; max-width: 100%; }
-</style>
-
-
-<style>
-/* Essential fallback CSS for WebView */
-.grid { display: grid; }
-.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.flex { display: flex; }
-.flex-col { flex-direction: column; }
-.items-center { align-items: center; }
-.justify-between { justify-content: space-between; }
-.justify-center { justify-content: center; }
-.space-x-1 > * + * { margin-left: 0.25rem; }
-.space-x-2 > * + * { margin-left: 0.5rem; }
-.space-y-2 > * + * { margin-top: 0.5rem; }
-.space-y-4 > * + * { margin-top: 1rem; }
-.gap-3 { gap: 0.75rem; }
-.p-4 { padding: 1rem; }
-.px-4 { padding-left: 1rem; padding-right: 1rem; }
-.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
-.rounded-2xl { border-radius: 1rem; }
-.rounded-3xl { border-radius: 1.5rem; }
-.text-white { color: #ffffff; }
-.text-emerald-400 { color: #34d399; }
-.text-slate-400 { color: #94a3b8; }
-.text-slate-300 { color: #cbd5e1; }
-.text-xs { font-size: 0.75rem; line-height: 1rem; }
-.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
-.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
-.font-black { font-weight: 900; }
-.font-bold { font-weight: 700; }
-.font-extrabold { font-weight: 800; }
-.w-full { width: 100%; }
-.h-48 { height: 12rem; }
-.h-56 { height: 14rem; }
-.h-64 { height: 16rem; }
-canvas { display: block; max-width: 100%; }
-</style>
-
 
 <style>
 /* Essential fallback CSS for WebView */
@@ -812,14 +129,14 @@ canvas { display: block; max-width: 100%; }
         <div class="app-badge">
             <div class="whoop-logo">W</div>
             <div>
-                <div class="app-title">HYPERTROPHY & READINESS</div>
-                <div class="app-subtitle" id="dbStatus">Фізіологічний монітор /bridge</div>
+                <div class="app-title">WHOOP PRO v1.3</div>
+                <div class="app-subtitle" id="dbStatus">Очікування синхронізації /bridge</div>
             </div>
         </div>
-        <button class="btn-refresh" onclick="openBodyModal()" style="margin-right:6px;color:#38bdf8;"><span>🧬</span><span>Accuniq</span></button><button class="btn-refresh" onclick="syncData()">
-            <span>🔄</span>
-            <span id="btnText">Оновити</span>
-        </button>
+        <div class="hdr-actions">
+            <button class="btn-refresh" onclick="openBodyModal()" style="color:#38bdf8;"><span>🧬</span><span>Accuniq</span></button>
+            <button class="btn-refresh" onclick="syncData()"><span>🔄</span><span id="btnText">Оновити</span></button>
+        </div>
     </header>
 
     <div id="updateBanner" style="display:none;flex-direction:column;background:rgba(56,189,248,0.15);border:1px solid #38bdf8;border-radius:14px;padding:10px 12px;font-size:11.5px;gap:6px;">
@@ -832,7 +149,8 @@ canvas { display: block; max-width: 100%; }
             <a id="updateBrowserLink" href="#" style="color:#38bdf8;font-weight:700;white-space:nowrap;">Завантажити через браузер</a>
         </div>
     </div>
-    <!-- 1. SESSION READINESS -->
+
+    <!-- MAIN GAUGE: SESSION READINESS -->
     <main class="glass-panel">
         <div class="gauge-section">
             <div class="gauge-svg-wrap">
@@ -843,122 +161,60 @@ canvas { display: block; max-width: 100%; }
                 <div class="gauge-inner-content">
                     <div class="score-val font-mono" id="scoreValue">--</div>
                     <div class="score-label" id="scoreZone">РОЗРАХУНОК...</div>
-                    <div class="score-sub font-mono">Готовність до сесії</div>
+                    <div class="score-sub font-mono" id="capNote">Session Readiness</div>
                 </div>
             </div>
             <div class="verdict-pill" id="verdictPill">
                 <span id="pillIcon">⚡</span>
-                <span id="pillText">Аналіз маркерів...</span>
+                <span id="pillText">Аналіз 30-денної бази...</span>
             </div>
         </div>
-
-        <div class="section-box">
-            <div class="section-header"><span>Системні маркери</span><span>Базовий стан</span></div>
-            <div class="sub-bar-row">
-                <div class="sub-bar-label">
-                    <span class="sub-bar-title">🧠 Стан ЦНС (HRV & RHR)</span>
-                    <span class="sub-bar-meta font-mono" id="valCns">--%</span>
-                </div>
-                <div class="sub-track"><div class="sub-fill" id="fillCns" style="width:0%"></div></div>
-            </div>
-            <div class="sub-bar-row">
-                <div class="sub-bar-label">
-                    <span class="sub-bar-title">🛌 Резерв сну (3 ночі)</span>
-                    <span class="sub-bar-meta font-mono" id="valHealth">--%</span>
-                </div>
-                <div class="sub-track"><div class="sub-fill" id="fillHealth" style="width:0%"></div></div>
-            </div>
-            <div class="sub-bar-row">
-                <div class="sub-bar-label">
-                    <span class="sub-bar-title">⚡ Пре-тренувальний стрес</span>
-                    <span class="sub-bar-meta font-mono" id="valStressBar">--</span>
-                </div>
-                <div class="sub-track"><div class="sub-fill" id="fillStress" style="width:0%"></div></div>
-            </div>
-        </div>
-
-        <div class="metrics-grid">
-            <div class="metric-tile">
-                <div class="metric-title">Сон (остання)</div>
-                <div class="metric-val font-mono" id="valSleep">--г</div>
-                <div class="metric-note" id="noteDeep">Глибокий: --хв</div>
-            </div>
-            <div class="metric-tile">
-                <div class="metric-title">HRV нічний</div>
-                <div class="metric-val font-mono" id="valHrv">-- ms</div>
-                <div class="metric-note" id="noteRhr">RHR: -- bpm</div>
-            </div>
-            <div class="metric-tile">
-                <div class="metric-title">Денний стрес</div>
-                <div class="metric-val font-mono" id="valStress">--</div>
-                <div class="metric-note">Поріг &gt;42</div>
-            </div>
-            <div class="metric-tile">
-                <div class="metric-title">Кроки сьогодні</div>
-                <div class="metric-val font-mono" id="valSteps">--</div>
-                <div class="metric-note" id="noteSpo2">SpO2: --%</div>
-            </div>
-        </div>
-        <div id="bioAlerts" style="margin-top:8px;font-size:10.5px;color:#fbbf24;display:none;"></div>
     </main>
 
-    <!-- 2. MUSCLE RECOVERY (HYPERTROPHY) -->
-    <section class="glass-panel">
-        <div class="section-header" style="margin-bottom:10px;">
-            <span>Стан м'язових груп (Гіпертрофія)</span>
-            <span>Ціль: 2×/тижд.</span>
+    <!-- 6 KEY MODULES (2x3 GRID) -->
+    <section class="modules-grid">
+        <div class="mod-card">
+            <div class="mod-head"><span>🛌 Сон</span><span id="m1Sub">--г</span></div>
+            <div class="mod-val font-mono" id="m1Val">--%</div>
+            <div class="mod-track"><div class="mod-fill" id="m1Bar" style="width:0%"></div></div>
+            <div class="mod-meta" id="m1Meta">Deep / REM / HR Dip</div>
         </div>
-        <div class="sub-bar-row">
-            <div class="sub-bar-label">
-                <span class="sub-bar-title">🔵 PULL (Спина / Біцепс)</span>
-                <span class="sub-bar-meta font-mono" id="metaPULL">--%</span>
-            </div>
-            <div class="sub-track"><div class="sub-fill" id="fillPULL" style="width:0%"></div></div>
+        <div class="mod-card">
+            <div class="mod-head"><span>⚡ Відновлення</span><span id="m4Sub">HRV --</span></div>
+            <div class="mod-val font-mono" id="m4Val">--%</div>
+            <div class="mod-track"><div class="mod-fill" id="m4Bar" style="width:0%"></div></div>
+            <div class="mod-meta" id="m4Meta">RHR / Stress pre</div>
         </div>
-        <div class="sub-bar-row">
-            <div class="sub-bar-label">
-                <span class="sub-bar-title">🟡 PUSH (Груди / Плечі / Трицепс)</span>
-                <span class="sub-bar-meta font-mono" id="metaPUSH">--%</span>
-            </div>
-            <div class="sub-track"><div class="sub-fill" id="fillPUSH" style="width:0%"></div></div>
+        <div class="mod-card">
+            <div class="mod-head"><span>📈 Ресурси росту</span><span id="m7Sub">ACWR --</span></div>
+            <div class="mod-val font-mono" id="m7Val">--%</div>
+            <div class="mod-track"><div class="mod-fill" id="m7Bar" style="width:0%"></div></div>
+            <div class="mod-meta" id="m7Meta">EWMA 7d/21d • NEAT</div>
         </div>
-        <div class="sub-bar-row">
-            <div class="sub-bar-label">
-                <span class="sub-bar-title">🟣 LEGS (Ноги / Кор)</span>
-                <span class="sub-bar-meta font-mono" id="metaLEGS">--%</span>
-            </div>
-            <div class="sub-track"><div class="sub-fill" id="fillLEGS" style="width:0%"></div></div>
+        <div class="mod-card">
+            <div class="mod-head"><span>❤️ Здоров'я</span><span id="m5Sub">SpO2 --%</span></div>
+            <div class="mod-val font-mono" id="m5Val">--%</div>
+            <div class="mod-track"><div class="mod-fill" id="m5Bar" style="width:0%"></div></div>
+            <div class="mod-meta" id="m5Meta">Тренд 14–28д • CV</div>
+        </div>
+        <div class="mod-card">
+            <div class="mod-head"><span>🛡️ Ризик аномалії</span><span id="m6Sub">Normal</span></div>
+            <div class="mod-val font-mono" id="m6Val">--%</div>
+            <div class="mod-track"><div class="mod-fill" id="m6Bar" style="width:0%"></div></div>
+            <div class="mod-meta" id="m6Meta">≤15% норма • >40% ризик</div>
+        </div>
+        <div class="mod-card">
+            <div class="mod-head"><span>🏋️ Остання сесія</span><span id="m2Sub">Drift --</span></div>
+            <div class="mod-val font-mono" id="m2Val">-- / --</div>
+            <div class="mod-track"><div class="mod-fill" id="m2Bar" style="width:0%"></div></div>
+            <div class="mod-meta" id="m2Meta">Якість / Ефект. (SFR)</div>
         </div>
     </section>
 
-    <!-- 3. TODAY'S ADAPTIVE PLAN -->
-    <section class="glass-panel">
-        <div class="plan-header">
-            <div class="plan-title" id="planTitle">План на сьогодні</div>
-            <div class="plan-mode" id="planMode">RIR 0-1</div>
-        </div>
-        <div class="plan-advice" id="planAdvice">Аналіз оптимального спліту...</div>
-        <div class="split-switcher">
-            <button class="split-btn" id="btnViewPULL" onclick="selectPreviewSplit('PULL')">PULL</button>
-            <button class="split-btn" id="btnViewPUSH" onclick="selectPreviewSplit('PUSH')">PUSH</button>
-            <button class="split-btn" id="btnViewLEGS" onclick="selectPreviewSplit('LEGS')">LEGS</button>
-        </div>
-        <div class="exercise-list" id="exerciseList"></div>
-    </section>
+    <div class="footer-status font-mono">WHOOP Pro v1.3.0 • Anti-Inflation 7-Module Engine</div>
 
-    <!-- 4. RECENT WORKOUTS & 1-TAP SPLIT CORRECTION -->
-    <section class="glass-panel">
-        <div class="section-header">
-            <span>Історія силових (1-тап корекція)</span>
-            <span>PULL → PUSH → LEGS</span>
-        </div>
-        <div id="recentWorkoutsList"></div>
-    </section>
-
-    <div class="footer-status font-mono">WHOOP Pro v1.1 • Hypertrophy & Muscle Recovery Engine</div>
-
-
-    <div id="bodyModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:99;padding:20px;align-items:center;justify-content:center;">
+    <!-- ACCUNIQ BODY PROFILE MODAL -->
+    <div id="bodyModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:99;padding:20px;align-items:center;justify-content:center;">
         <div class="glass-panel" style="width:100%;max-width:360px;background:#0d1117;">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
                 <span style="font-weight:800;font-size:14px;">🧬 Профіль тіла (Accuniq)</span>
@@ -976,35 +232,8 @@ canvas { display: block; max-width: 100%; }
     </div>
 
     <script>
-        const SPLIT_CYCLE = ['PULL', 'PUSH', 'LEGS'];
-        const PROGRAMS = {
-            PULL: [
-                { name: '1. Тяга вузькою вертикально (на кожну руку)', base: 'База • 3×8–12', isBase: true },
-                { name: '2. Тяга горизонтально довгою рукояткою', base: 'База • 3×8–12', isBase: true },
-                { name: '3. Шраги', base: '2–3×10–15', isBase: false },
-                { name: '4. Біцепс Скотт', base: '2–3×10–15', isBase: false },
-                { name: '5. Біцепс з-за спини (чергувати зі Скоттом)', base: '2×10–15', isBase: false },
-                { name: '6. Гіперекстензія', base: '2–3×12–15', isBase: false }
-            ],
-            PUSH: [
-                { name: '1. Жим на верхні груди', base: 'База • 3×8–12', isBase: true },
-                { name: '2. Махи на середню дельту', base: '3×12–20', isBase: false },
-                { name: '3. Кросовер на низ грудей', base: '2–3×10–15', isBase: false },
-                { name: '4. Трицепс з-за голови', base: '2–3×10–15', isBase: false },
-                { name: '5. Трицепс вниз', base: '2×10–15', isBase: false },
-                { name: '6. Передпліччя верх', base: '2×15–20', isBase: false },
-                { name: '7. Передпліччя низ', base: '2×15–20', isBase: false }
-            ],
-            LEGS: [
-                { name: '1. Жим 45°', base: 'База • 3–4×8–12', isBase: true },
-                { name: '2. Згинання ніг', base: '3×10–15', isBase: false },
-                { name: '3. Розгинання ніг', base: '3×12–15', isBase: false },
-                { name: '4. Піднімання на носки', base: '3×12–20', isBase: false },
-                { name: '5. Зведення ніг', base: '2×15', isBase: false },
-                { name: '6. Прес', base: '2–3×12–15', isBase: false }
-            ]
-        };
-
+        const APP_VERSION = '1.3.0';
+        const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
         function loadBodyProfile() {
             let p = { weight: 81, muscle: 39.2, fat: 13.5, ffmi: 20.8 };
@@ -1034,289 +263,202 @@ canvas { display: block; max-width: 100%; }
             };
             const s = JSON.stringify(p);
             localStorage.setItem('body_profile', s);
-            if (window.BridgeNative && window.BridgeNative.saveBodyProfile) window.BridgeNative.saveBodyProfile(s);
+            try { if (window.BridgeNative && window.BridgeNative.saveBodyProfile) window.BridgeNative.saveBodyProfile(s); } catch (e) {}
             openBodyModal();
             setTimeout(closeBodyModal, 350);
         }
 
-        let lastData = null;
-        let selectedPreviewSplit = null;
-
-        function toSec(ts) { return ts > 1e12 ? Math.floor(ts / 1000) : ts; }
-
-        function getSplitMap(workouts) {
-            let map = {};
-            try { let rawMap = null; try { if (window.BridgeNative && window.BridgeNative.getSplitMap) rawMap = window.BridgeNative.getSplitMap(); } catch(e) {} if (!rawMap || rawMap === '{}') rawMap = localStorage.getItem('workout_split_map'); map = JSON.parse(rawMap || '{}'); } catch (e) { map = {}; }
-            const sorted = [...workouts].sort((a, b) => toSec(b.start) - toSec(a.start));
-            if (sorted.length === 0) return map;
-
-            const isEmpty = Object.keys(map).length === 0;
-            if (isEmpty) {
-                // Initial calibration: latest=PUSH, 2nd=LEGS, 3rd=PULL, older=reverse cycle
-                const initOrder = ['PUSH', 'LEGS', 'PULL'];
-                sorted.forEach((w, idx) => {
-                    const key = String(toSec(w.start));
-                    if (idx < 3) {
-                        map[key] = initOrder[idx];
-                    } else {
-                        const prevKey = String(toSec(sorted[idx - 1].start));
-                        const prevIdx = SPLIT_CYCLE.indexOf(map[prevKey]);
-                        map[key] = SPLIT_CYCLE[(prevIdx + 2) % 3]; // step backwards
-                    }
-                });
-            } else {
-                // Assign any new unmarked workouts forward from oldest to newest
-                const asc = [...sorted].reverse();
-                for (let i = 0; i < asc.length; i++) {
-                    const key = String(toSec(asc[i].start));
-                    if (!map[key]) {
-                        if (i > 0) {
-                            const prevSplit = map[String(toSec(asc[i - 1].start))] || 'LEGS';
-                            map[key] = SPLIT_CYCLE[(SPLIT_CYCLE.indexOf(prevSplit) + 1) % 3];
-                        } else {
-                            map[key] = 'PULL';
-                        }
-                    }
-                }
-            }
-            const sMap = JSON.stringify(map); localStorage.setItem('workout_split_map', sMap); try { if (window.BridgeNative && window.BridgeNative.saveSplitMap) window.BridgeNative.saveSplitMap(sMap); } catch(e) { document.getElementById('dbStatus').innerText = 'Split Err: ' + (e.message || e); }
-            return map;
+        function rollingZ(arr, idx, win = 28) {
+            const start = Math.max(0, idx - win);
+            const hist = arr.slice(start, idx).filter(v => v !== null && v !== undefined && !isNaN(v));
+            if (hist.length < 3 || arr[idx] === null || arr[idx] === undefined) return 0.0;
+            const m = hist.reduce((a, b) => a + b, 0) / hist.length;
+            const v = hist.reduce((a, b) => a + (b - m) ** 2, 0) / Math.max(1, hist.length - 1);
+            const sd = v > 1e-6 ? Math.sqrt(v) : 1.0;
+            return (arr[idx] - m) / sd;
         }
 
-        function setWorkoutSplit(tsSec, split) {
-            let map = {};
-            try { let rawMap = null; try { if (window.BridgeNative && window.BridgeNative.getSplitMap) rawMap = window.BridgeNative.getSplitMap(); } catch(e) {} if (!rawMap || rawMap === '{}') rawMap = localStorage.getItem('workout_split_map'); map = JSON.parse(rawMap || '{}'); } catch (e) {}
-            map[String(tsSec)] = split;
-            const sMap = JSON.stringify(map); localStorage.setItem('workout_split_map', sMap); try { if (window.BridgeNative && window.BridgeNative.saveSplitMap) window.BridgeNative.saveSplitMap(sMap); } catch(e) { document.getElementById('dbStatus').innerText = 'Split Err: ' + (e.message || e); }
-            if (lastData) renderAll(lastData);
+        function stdev(arr) {
+            if (arr.length < 2) return 0.0;
+            const m = arr.reduce((a, b) => a + b, 0) / arr.length;
+            return Math.sqrt(arr.reduce((a, b) => a + (b - m) ** 2, 0) / (arr.length - 1));
         }
 
-        function computeEngine(data) {
-            const nowSec = Math.floor(Date.now() / 1000);
-            const baseHrv = 73.0, baseRhr = 56.0;
-            const sleeps = data.sleeps && data.sleeps.length ? data.sleeps : [
-                { bed: (nowSec - 36000) * 1000, rise: (nowSec - 8640) * 1000, dur_h: 7.58, deep: 79, rhr: 53, hrv: 79 },
-                { bed: (nowSec - 122400) * 1000, rise: (nowSec - 86400) * 1000, dur_h: 10.0, deep: 95, rhr: 55, hrv: 75 },
-                { bed: (nowSec - 208800) * 1000, rise: (nowSec - 177120) * 1000, dur_h: 8.8, deep: 60, rhr: 56, hrv: 78 }
-            ];
-            const s0 = sleeps[0];
-            const lastSleepH = s0.dur_h || ((s0.rise - s0.bed) / 3600000.0) || ((data.sleep_hrs || 7) + (data.sleep_mins || 35) / 60.0);
-            const prev1H = sleeps[1] ? (sleeps[1].dur_h || ((sleeps[1].rise - sleeps[1].bed) / 3600000.0)) : 9.0;
-            const prev2H = sleeps[2] ? (sleeps[2].dur_h || ((sleeps[2].rise - sleeps[2].bed) / 3600000.0)) : 8.5;
+        // Exact 1-to-1 port of research_engine.py (with Recovery +5 calibration -> base 72.0)
+        function compute7Modules(data) {
+            const sleeps = (data.sleeps_30d && data.sleeps_30d.length) ? data.sleeps_30d : [];
+            const workouts = (data.workouts_30d && data.workouts_30d.length) ? data.workouts_30d : [];
+            if (!sleeps.length) return null;
 
-            const hrv = s0.hrv || data.hrv || baseHrv;
-            const rhr = s0.rhr || data.rhr || baseRhr;
-            const deep = s0.deep || data.deep_sleep || 79;
+            const wByDate = {};
+            workouts.forEach(w => {
+                if (!wByDate[w.date] || w.cal > wByDate[w.date].cal) wByDate[w.date] = w;
+            });
 
-            // 1. CNS Score
-            let cnsScore = Math.round(75.0 + (hrv - baseHrv) * 1.8 + (baseRhr - rhr) * 2.2);
-            cnsScore = Math.max(30, Math.min(100, cnsScore));
+            const daily = sleeps.map(s => {
+                const w = wByDate[s.date] || null;
+                const durMin = s.sleep_h * 60.0;
+                const sPre = (w && w.stress_pre > 0) ? w.stress_pre : (s.stress_p90 || s.day_stress || 30.0);
+                return {
+                    ...s,
+                    deep_pct: durMin > 0 ? (s.deep / durMin * 100.0) : 0.0,
+                    rem_pct: durMin > 0 ? (s.rem / durMin * 100.0) : 0.0,
+                    stress_pre: sPre,
+                    workout: w
+                };
+            });
 
-            // 2. 3-Night Sleep Reservoir
-            const weightedSleep = lastSleepH * 0.50 + prev1H * 0.30 + prev2H * 0.20;
-            let healthScore = Math.round(Math.max(30, Math.min(100, (weightedSleep / 8.5) * 100.0)));
+            const n = daily.length;
+            const hrvs = daily.map(d => d.hrv > 0 ? d.hrv : null);
+            const rhrs = daily.map(d => d.rhr > 0 ? d.rhr : null);
+            const slps = daily.map(d => d.sleep_h);
+            const deeps = daily.map(d => d.deep_pct);
+            const rems = daily.map(d => d.rem_pct);
+            const dips = daily.map(d => d.hr_dip);
+            const cals = daily.map(d => d.workout ? d.workout.cal : 0.0);
 
-            // 3. Daytime Stress (>42 penalty)
-            let daytimeStress = 35;
-            if (data.stresses && data.stresses.length) {
-                const recent = data.stresses.slice(0, 4);
-                daytimeStress = Math.round(recent.reduce((a, b) => a + b.val, 0) / recent.length);
+            // EWMA ACWR 7d / 21d
+            const a7 = 2.0 / 8.0, a21 = 2.0 / 22.0;
+            let e7 = cals[0] || 0.0, e21 = cals[0] || 0.0;
+            const acwrList = cals.map(c => {
+                e7 = a7 * c + (1.0 - a7) * e7;
+                e21 = a21 * c + (1.0 - a21) * e21;
+                return e21 > 40.0 ? (e7 / e21) : 1.0;
+            });
+
+            const trimps = daily.map(d => {
+                if (d.workout && d.rhr > 0) {
+                    const hrr = clamp((d.workout.avg_hr - d.rhr) / Math.max(1.0, 198.0 - d.rhr), 0.1, 1.0);
+                    return d.workout.min * hrr;
+                }
+                return 0.0;
+            });
+
+            const i = n - 1;
+            const d = daily[i];
+            const zHrv = rollingZ(hrvs, i, 28);
+            const zRhr = rollingZ(rhrs, i, 28);
+            const zSlp = rollingZ(slps, i, 28);
+            const zDeep = rollingZ(deeps, i, 28);
+            const zRem = rollingZ(rems, i, 28);
+            const zDip = rollingZ(dips, i, 28);
+            const acwr = acwrList[i];
+            const sPre = d.stress_pre || 30.0;
+
+            // 6. Anomaly Risk (0-100%)
+            const acuteSig = Math.max(0.0, zRhr - zHrv - 0.5) * 14.0 + Math.max(0.0, sPre - 42.0) * 1.8;
+            const chronicSig = Math.max(0.0, acwr - 1.25) * 45.0;
+            const spo2Risk = Math.max(0.0, 95.0 - (d.spo2 || 98.0)) * 12.0;
+            const anomRisk = clamp(6.0 + acuteSig + chronicSig + spo2Risk, 2.0, 95.0);
+            let anomType = 'Normal';
+            if (anomRisk > 15.0) {
+                anomType = (acuteSig >= chronicSig && (zRhr > 0.8 || zHrv < -1.0 || spo2Risk > 0)) ? 'Acute Illness Risk' : 'Overtraining Drift';
             }
-            const stressPenalty = daytimeStress > 42 ? (daytimeStress - 42) * 1.8 : 0;
 
-            // Workouts & Split Map
-            const workouts = (data.workouts && data.workouts.length) ? data.workouts : [
-                { start: nowSec - 7200, end: nowSec - 2400, cal: 527, min: 78, type: -116 },
-                { start: nowSec - 90000, end: nowSec - 86400, cal: 382, min: 53, type: -116 },
-                { start: nowSec - 180000, end: nowSec - 175800, cal: 417, min: 70, type: -116 }
-            ];
-            const splitMap = getSplitMap(workouts);
+            // Hard Bottleneck Cap
+            let cap = 100.0;
+            if (d.sleep_h < 5.5) cap = Math.min(cap, 45.0);
+            else if (d.sleep_h <= 6.5) cap = Math.min(cap, 58.0);
+            if (zHrv < -1.5 || anomRisk > 40.0) cap = Math.min(cap, 52.0);
 
-            // Muscle Recovery per group
-            const muscleStatus = {};
-            SPLIT_CYCLE.forEach(group => {
-                const groupWorkouts = workouts.filter(w => splitMap[String(toSec(w.start))] === group)
-                    .sort((a, b) => toSec(b.start) - toSec(a.start));
-                const weeklyCount = groupWorkouts.filter(w => (nowSec - toSec(w.start)) <= 7 * 86400).length;
+            // 1. Sleep Efficiency & Arch
+            const prevCal = i > 0 ? cals[i - 1] : 0.0;
+            const dynNeed = 7.7 + 0.0010 * prevCal;
+            let sArch = 67.0 + 9.0 * (d.sleep_h - dynNeed) + 5.0 * zDeep + 4.0 * zRem + 3.0 * zDip;
+            if (d.rem < 60) sArch -= 5.0;
+            sArch = clamp(Math.min(sArch, cap), 10.0, 96.0);
 
-                if (groupWorkouts.length === 0) {
-                    muscleStatus[group] = { pct: 100, hours: 99, weeklyCount };
-                    return;
-                }
-                const lastW = groupWorkouts[0];
-                const lastTs = toSec(lastW.end || lastW.start);
-                const hoursElapsed = Math.max(0, (nowSec - lastTs) / 3600.0);
+            // 4. Recovery Efficiency (base 72.0 calibrated)
+            const prevLoadZ = (i > 0 && cals[i - 1] > 0) ? (cals[i - 1] - 400.0) / 250.0 : -0.5;
+            const stressPen = Math.max(0.0, sPre - 38.0) * 1.4;
+            const expReb = -0.35 * prevLoadZ + 0.30 * zSlp;
+            const actReb = (zHrv - zRhr) * 0.6;
+            const recEff = clamp(Math.min(72.0 + 11.0 * (actReb - expReb * 0.5) - stressPen, cap), 15.0, 96.0);
 
-                let baseTarget = 54.0;
-                if (lastW.cal >= 700 || lastW.min >= 110) baseTarget = 64.0;
-                else if (lastW.cal < 600 && lastW.min < 90) baseTarget = 48.0;
+            // 5. Baseline Health Index
+            const h7 = hrvs.slice(Math.max(0, i - 6), i + 1).filter(x => x !== null);
+            const hrvCv = h7.length >= 3 ? stdev(h7) / (h7.reduce((a, b) => a + b, 0) / h7.length) : 0.08;
+            const beds7 = daily.slice(Math.max(0, i - 6), i + 1).map(x => x.bed_h);
+            const bedSd = beds7.length >= 3 ? stdev(beds7) : 0.8;
+            const spo2Pen = (d.spo2 && d.spo2 < 96) ? (96.0 - d.spo2) * 6.0 : 0.0;
+            const dayStPen = Math.max(0.0, (d.day_stress || 30.0) - 35.0) * 0.6;
+            const baseHealth = clamp(68.0 + 6.0 * (zHrv - zRhr) - 40.0 * (hrvCv - 0.07) - 5.0 * (bedSd - 0.8) - spo2Pen - dayStPen, 15.0, 95.0);
 
-                // Sleep after this workout
-                const sleepsAfter = sleeps.filter(s => toSec(s.rise) > lastTs);
-                const avgSleepAfter = sleepsAfter.length
-                    ? sleepsAfter.reduce((a, s) => a + (s.dur_h || (s.rise - s.bed) / 3600000.0), 0) / sleepsAfter.length
-                    : lastSleepH;
+            // 7. Anabolic Capacity
+            let paraSum = 0, paraCnt = 0;
+            for (let k = Math.max(0, i - 6); k <= i; k++) { paraSum += (rollingZ(hrvs, k, 28) - rollingZ(rhrs, k, 28)); paraCnt++; }
+            const para7 = paraSum / Math.max(1, paraCnt);
+            const slp3Arr = slps.slice(Math.max(0, i - 2), i + 1);
+            const slp3 = slp3Arr.reduce((a, b) => a + b, 0) / slp3Arr.length;
+            const acwrPen = (acwr >= 0.80 && acwr <= 1.25) ? 0.0 : Math.abs(acwr - 1.05) * 18.0;
+            const neatAdj = clamp((d.steps - 8500.0) / 4000.0, -1.0, 1.0) * 3.0;
+            const anabolic = clamp(Math.min(67.0 + 7.0 * para7 + 7.0 * ((slp3 - 8.2) / 0.9) - acwrPen + neatAdj - Math.max(0.0, sPre - 42.0) * 0.8, cap), 15.0, 95.0);
 
-                let sleepMod = 1.0;
-                if (avgSleepAfter >= 8.5) sleepMod = 0.90;
-                else if (avgSleepAfter < 7.0) sleepMod = 1.18;
+            // 2 & 3. Latest workout Quality & Efficiency (SFR)
+            let lastWIdx = i;
+            while (lastWIdx >= 0 && !daily[lastWIdx].workout) lastWIdx--;
+            let wQual = 67.0, wEff = 67.0, lastDrift = 0.0;
+            if (lastWIdx >= 0) {
+                const w = daily[lastWIdx].workout;
+                lastDrift = w.drift;
+                const tHist = trimps.slice(Math.max(0, lastWIdx - 28), lastWIdx).filter(x => x > 0);
+                let zTrimp = 0;
+                if (tHist.length >= 3) { const tm = tHist.reduce((a, b) => a + b, 0) / tHist.length; zTrimp = (trimps[lastWIdx] - tm) / (stdev(tHist) || 1.0); }
+                const sHist = daily.slice(Math.max(0, lastWIdx - 28), lastWIdx).filter(x => x.workout).map(x => x.workout.sawtooth);
+                let zSaw = 0;
+                if (sHist.length >= 3) { const sm = sHist.reduce((a, b) => a + b, 0) / sHist.length; zSaw = (w.sawtooth - sm) / (stdev(sHist) || 1.0); }
+                const dens = w.cal / Math.max(1.0, w.min);
+                const dHist = daily.slice(Math.max(0, lastWIdx - 28), lastWIdx).filter(x => x.workout).map(x => x.workout.cal / Math.max(1.0, x.workout.min));
+                let zDens = 0;
+                if (dHist.length >= 3) { const dm = dHist.reduce((a, b) => a + b, 0) / dHist.length; zDens = (dens - dm) / (stdev(dHist) || 1.0); }
+                wQual = clamp(67.0 + 7.0 * zTrimp + 6.0 * zSaw + 5.0 * zDens, 15.0, 96.0);
 
-                const adjTarget = baseTarget * sleepMod;
-                let pct = Math.round(Math.max(0, Math.min(100, (hoursElapsed / adjTarget) * 100.0)));
-                if (hoursElapsed < 24) pct = Math.min(pct, 40);
+                const drHist = daily.slice(Math.max(0, lastWIdx - 28), lastWIdx).filter(x => x.workout).map(x => x.workout.drift);
+                let zDrift = 0;
+                if (drHist.length >= 3) { const drm = drHist.reduce((a, b) => a + b, 0) / drHist.length; zDrift = (w.drift - drm) / (stdev(drHist) || 1.0); }
+                let nextBaseZ = 0.0;
+                if (lastWIdx + 1 < n) nextBaseZ = (rollingZ(hrvs, lastWIdx + 1, 28) - rollingZ(rhrs, lastWIdx + 1, 28)) * 0.5;
+                wEff = clamp(67.0 - 8.0 * zDrift + 6.0 * nextBaseZ, 15.0, 95.0);
+            }
 
-                muscleStatus[group] = { pct, hours: Math.round(hoursElapsed), weeklyCount };
-            });
-
-            // Session Readiness (overall)
-            const avgMuscle = Math.round((muscleStatus.PULL.pct + muscleStatus.PUSH.pct + muscleStatus.LEGS.pct) / 3);
-            let sessionReadiness = Math.round(Math.max(20, Math.min(99, (cnsScore * 0.40) + (healthScore * 0.35) + (avgMuscle * 0.25) - stressPenalty)));
-
-            // Target group selection
-            let targetGroup = 'PULL';
-            let bestScore = -1;
-            SPLIT_CYCLE.forEach(g => {
-                const m = muscleStatus[g];
-                const priorityBonus = (m.weeklyCount < 2 && m.pct >= 85) ? 10 : 0;
-                if (m.pct + priorityBonus > bestScore) {
-                    bestScore = m.pct + priorityBonus;
-                    targetGroup = g;
-                }
-            });
+            const compRaw = (sArch + recEff + baseHealth + (100.0 - anomRisk) + anabolic) / 5.0 - Math.max(0.0, sPre - 42.0) * 0.8;
+            const comp = Math.round(clamp(Math.min(compRaw, cap), 10.0, 96.0));
 
             return {
-                sessionReadiness, cnsScore, healthScore, daytimeStress,
-                hrv, rhr, deep,
-                lastSleepH: Math.floor(lastSleepH),
-                lastSleepM: Math.round((lastSleepH % 1) * 60),
-                muscleStatus, targetGroup, workouts, splitMap
+                comp, cap,
+                m1_sleep: Math.round(sArch),
+                m2_wqual: Math.round(wQual),
+                m3_weff: Math.round(wEff),
+                m4_rec: Math.round(recEff),
+                m5_health: Math.round(baseHealth),
+                m6_risk: Math.round(anomRisk),
+                m6_type: anomType,
+                m7_anab: Math.round(anabolic),
+                acwr: acwr.toFixed(2),
+                drift: Math.round(lastDrift),
+                d, sPre: Math.round(sPre), hrvCv: Math.round(hrvCv * 100)
             };
         }
 
-        function setBar(fillId, pct, invertColor = false) {
-            const el = document.getElementById(fillId);
-            el.style.width = Math.min(100, Math.max(0, pct)) + '%';
-            if (invertColor) {
-                el.style.backgroundColor = pct > 60 ? '#f87171' : (pct > 42 ? '#fbbf24' : '#10b981');
+        function setCard(valId, barId, pct, isRisk = false) {
+            const vEl = document.getElementById(valId);
+            const bEl = document.getElementById(barId);
+            let col = '#10b981';
+            if (isRisk) {
+                col = pct > 40 ? '#f87171' : (pct > 15 ? '#fbbf24' : '#10b981');
             } else {
-                el.style.backgroundColor = pct >= 80 ? '#10b981' : (pct >= 60 ? '#fbbf24' : '#f87171');
+                col = pct >= 80 ? '#10b981' : (pct >= 60 ? '#fbbf24' : '#f87171');
             }
-        }
-
-        function renderPlan(res, splitName) {
-            selectedPreviewSplit = splitName;
-            SPLIT_CYCLE.forEach(g => {
-                document.getElementById('btnView' + g).classList.toggle('active', g === splitName);
-            });
-
-            const mPct = res.muscleStatus[splitName].pct;
-            const sr = res.sessionReadiness;
-            const allLow = SPLIT_CYCLE.every(g => res.muscleStatus[g].pct < 75);
-
-            const titleEl = document.getElementById('planTitle');
-            const modeEl = document.getElementById('planMode');
-            const adviceEl = document.getElementById('planAdvice');
-            const listEl = document.getElementById('exerciseList');
-
-            let modeText = '', modeColor = '#34d399', modeBg = 'rgba(16, 185, 129, 0.15)', rxHint = '';
-            if (allLow) {
-                titleEl.innerText = 'Сьогодні: ДЕНЬ ВІДНОВЛЕННЯ (Rest Day)';
-                modeText = 'REST DAY'; modeColor = '#f87171'; modeBg = 'rgba(248, 113, 113, 0.15)';
-                adviceEl.innerText = 'Усі м\'язові групи відновлені <75%. М\'язи ще в активній фазі синтезу білка — тренування зараз дасть «сміттєвий об\'єм» і заблокує ріст.';
-                rxHint = 'Відпочинок / прогулянка';
-            } else if (mPct >= 85 && sr >= 78) {
-                titleEl.innerText = `Сьогодні: ${splitName} (Відновлено на ${mPct}%)`;
-                modeText = 'RIR 0–1 • Повна сила'; modeColor = '#34d399'; modeBg = 'rgba(16, 185, 129, 0.15)';
-                adviceEl.innerText = 'Зелена зона! Робіть усі вправи спліту, додавайте вагу або 1–2 повторення у базових рухах для максимальної гіпертрофії.';
-                rxHint = 'Прогресія ваги (RIR 0–1)';
-            } else if (mPct >= 80 && sr >= 60) {
-                titleEl.innerText = `Сьогодні: ${splitName} (Відновлено на ${mPct}%)`;
-                modeText = 'RIR 2 • Контроль'; modeColor = '#fbbf24'; modeBg = 'rgba(251, 191, 36, 0.15)';
-                adviceEl.innerText = 'М\'язи готові, але ЦНС підвантажена. Залиште запас 2 повторення до відмови, без рекордів у базі, акцент на техніці та розтягненні в ізоляції.';
-                rxHint = 'Запас 2 повт. (RIR 2)';
-            } else {
-                titleEl.innerText = `Сьогодні: ${splitName} (${mPct}%)`;
-                modeText = 'RIR 2–3 • Памп / SFR'; modeColor = '#f87171'; modeBg = 'rgba(248, 113, 113, 0.15)';
-                adviceEl.innerText = 'Високе системне навантаження. Скоротіть підходи на 30%, приберіть важку базу (або -15–20% ваги), залиште блочні/ізольовані вправи.';
-                rxHint = '-30% об\'єму • RIR 2–3';
-            }
-
-            modeEl.innerText = modeText;
-            modeEl.style.color = modeColor;
-            modeEl.style.background = modeBg;
-
-            listEl.innerHTML = PROGRAMS[splitName].map(ex => {
-                let rx = ex.base;
-                if (allLow) rx = 'Пропустити';
-                else if (sr < 60 && ex.isBase) rx = 'Знизити вагу -20% або замінити';
-                else if (sr < 60 && !ex.isBase) rx = 'Памп • -30% підходів';
-                else if (sr < 78 && ex.isBase) rx = ex.base + ' (RIR 2)';
-                return `<div class="exercise-item"><span class="ex-name">${ex.name}</span><span class="ex-rx">${rx}</span></div>`;
-            }).join('');
+            vEl.style.color = col;
+            bEl.style.width = clamp(pct, 0, 100) + '%';
+            bEl.style.backgroundColor = col;
         }
 
         function renderAll(data) {
-            lastData = data;
-            const res = computeEngine(data);
+            const res = compute7Modules(data);
+            if (!res) { document.getElementById('dbStatus').innerText = 'Недостатньо даних у БД'; return; }
 
-            // Main Gauge
-            const circle = document.getElementById('gaugeCircle');
-            const circ = 553;
-            circle.style.strokeDashoffset = circ - (res.sessionReadiness / 100.0) * circ;
-            document.getElementById('scoreValue').innerText = res.sessionReadiness;
-
-            const zone = document.getElementById('scoreZone');
-            const pill = document.getElementById('verdictPill');
-            const pillIcon = document.getElementById('pillIcon');
-            const pillText = document.getElementById('pillText');
-
-            if (res.sessionReadiness >= 78) {
-                circle.style.stroke = '#10b981';
-                document.getElementById('scoreValue').style.color = '#34d399';
-                zone.innerText = 'ВІДМІННА ГОТОВНІСТЬ'; zone.style.color = '#34d399';
-                pill.style.background = 'rgba(16, 185, 129, 0.15)'; pill.style.borderColor = 'rgba(16, 185, 129, 0.3)'; pill.style.color = '#34d399';
-                pillIcon.innerText = '🟢'; pillText.innerText = 'ВАЖКА БАЗА • RIR 0–1';
-            } else if (res.sessionReadiness >= 60) {
-                circle.style.stroke = '#fbbf24';
-                document.getElementById('scoreValue').style.color = '#fbbf24';
-                zone.innerText = 'ПОМІРНА ГОТОВНІСТЬ'; zone.style.color = '#fbbf24';
-                pill.style.background = 'rgba(251, 191, 36, 0.15)'; pill.style.borderColor = 'rgba(251, 191, 36, 0.3)'; pill.style.color = '#fbbf24';
-                pillIcon.innerText = '🟡'; pillText.innerText = 'КОНТРОЛЬ • RIR 2';
-            } else {
-                circle.style.stroke = '#f87171';
-                document.getElementById('scoreValue').style.color = '#f87171';
-                zone.innerText = 'РИЗИК ЗРИВУ СЕСІЇ'; zone.style.color = '#f87171';
-                pill.style.background = 'rgba(248, 113, 113, 0.15)'; pill.style.borderColor = 'rgba(248, 113, 113, 0.3)'; pill.style.color = '#f87171';
-                pillIcon.innerText = '🔴'; pillText.innerText = 'ПАМП / REST DAY';
-            }
-
-            // System Bars
-            document.getElementById('valCns').innerText = res.cnsScore + '%';
-            setBar('fillCns', res.cnsScore);
-            document.getElementById('valHealth').innerText = res.healthScore + '%';
-            setBar('fillHealth', res.healthScore);
-            document.getElementById('valStressBar').innerText = res.daytimeStress + '/100';
-            setBar('fillStress', res.daytimeStress, true);
-
-            // Metrics
-            document.getElementById('valSleep').innerText = res.lastSleepH + 'г ' + res.lastSleepM + 'хв';
-            document.getElementById('noteDeep').innerText = 'Глибокий: ' + res.deep + 'хв';
-            document.getElementById('valHrv').innerText = res.hrv + ' ms';
-            document.getElementById('noteRhr').innerText = 'RHR: ' + res.rhr + ' bpm';
-            document.getElementById('valStress').innerText = res.daytimeStress;
-
-            // Muscle Bars
-            SPLIT_CYCLE.forEach(g => {
-                const m = res.muscleStatus[g];
-                document.getElementById('meta' + g).innerText = `${m.pct}% • ${m.hours}г тому • ${m.weeklyCount}/2 тижд.`;
-                setBar('fill' + g, m.pct);
-            });
-
-            // Plan
-            renderPlan(res, selectedPreviewSplit || res.targetGroup);
-
-
-            // File timestamp & staleness
+            // File timestamp
             const fMs = data.file_last_modified || Date.now();
             const fDate = new Date(fMs);
             const ageH = (Date.now() - fMs) / 3600000.0;
@@ -1326,54 +468,88 @@ canvas { display: block; max-width: 100%; }
             dbEl.innerText = fStr;
             dbEl.style.color = ageH > 12 ? '#f87171' : (ageH > 6 ? '#fbbf24' : '#64748b');
 
-            // Steps, REM, SpO2
-            const stepsVal = data.steps || 0;
-            document.getElementById('valSteps').innerText = stepsVal > 0 ? stepsVal.toLocaleString('uk-UA') : '--';
-            const spo2Val = data.spo2_avg || 98;
-            document.getElementById('noteSpo2').innerText = 'SpO2: ' + spo2Val + '%';
-            const remMin = data.rem_sleep_min !== undefined ? data.rem_sleep_min : 75;
-            const alerts = [];
-            if (remMin > 0 && remMin < 60) alerts.push('⚠️ REM-сон ' + remMin + ' хв (<60 хв) — можливе недовідновлення ЦНС');
-            if (spo2Val > 0 && spo2Val < 94) alerts.push('⚠️ Нічний SpO2 ' + spo2Val + '% (<94%) — маркер втоми');
-            const bioEl = document.getElementById('bioAlerts');
-            if (alerts.length) { bioEl.style.display = 'block'; bioEl.innerText = alerts.join(' • '); }
-            else { bioEl.style.display = 'none'; }
+            // Main Gauge
+            const circle = document.getElementById('gaugeCircle');
+            circle.style.strokeDashoffset = 553 - (res.comp / 100.0) * 553;
+            document.getElementById('scoreValue').innerText = res.comp;
+            document.getElementById('capNote').innerText = res.cap < 100 ? ('Стеля Bottleneck ≤' + res.cap) : 'Session Readiness';
 
-            // Push snapshot to Native Widget
-            if (window.BridgeNative && window.BridgeNative.updateWidgetSnapshot) {
-                const snap = {
-                    readiness_str: res.sessionReadiness + '%',
-                    file_time_str: fStr,
-                    cns_str: 'ЦНС ' + res.cnsScore + '%',
-                    sleep_str: 'Сон ' + res.lastSleepH + '.' + Math.round(res.lastSleepM/6) + 'г',
-                    stress_str: 'Стрес ' + res.daytimeStress,
-                    steps_str: 'Кроки ' + (stepsVal > 0 ? stepsVal : '--'),
-                    pull_pct: res.muscleStatus.PULL.pct,
-                    pull_str: 'PULL (Спина/Біцепс) • ' + res.muscleStatus.PULL.pct + '% • ' + res.muscleStatus.PULL.weeklyCount + '/2 тижд.',
-                    push_pct: res.muscleStatus.PUSH.pct,
-                    push_str: 'PUSH (Груди/Дельти/Трицепс) • ' + res.muscleStatus.PUSH.pct + '% • ' + res.muscleStatus.PUSH.weeklyCount + '/2 тижд.',
-                    legs_pct: res.muscleStatus.LEGS.pct,
-                    legs_str: 'LEGS (Ноги/Кор) • ' + res.muscleStatus.LEGS.pct + '% • ' + res.muscleStatus.LEGS.weeklyCount + '/2 тижд.',
-                    plan_str: document.getElementById('planTitle').innerText + ' • ' + document.getElementById('planMode').innerText
-                };
-                try { const wRes = window.BridgeNative.updateWidgetSnapshot(JSON.stringify(snap)); if (wRes && wRes.startsWith('ERR:')) { document.getElementById('dbStatus').innerText = wRes; } } catch(e) { document.getElementById('dbStatus').innerText = 'Widget Err: ' + (e.message || e); }
+            const zone = document.getElementById('scoreZone');
+            const pill = document.getElementById('verdictPill');
+            let verdictShort = 'RIR 2';
+            if (res.comp >= 80) {
+                circle.style.stroke = '#10b981'; document.getElementById('scoreValue').style.color = '#34d399';
+                zone.innerText = 'ПРОГРЕСІЯ'; zone.style.color = '#34d399';
+                pill.style.background = 'rgba(16,185,129,0.15)'; pill.style.borderColor = 'rgba(16,185,129,0.3)'; pill.style.color = '#34d399';
+                document.getElementById('pillIcon').innerText = '🟢'; document.getElementById('pillText').innerText = 'ПРОГРЕСІЯ • RIR 0–1';
+                verdictShort = 'RIR 0–1';
+            } else if (res.comp >= 60) {
+                circle.style.stroke = '#fbbf24'; document.getElementById('scoreValue').style.color = '#fbbf24';
+                zone.innerText = 'РОБОЧИЙ ОБ\'ЄМ'; zone.style.color = '#fbbf24';
+                pill.style.background = 'rgba(251,191,36,0.15)'; pill.style.borderColor = 'rgba(251,191,36,0.3)'; pill.style.color = '#fbbf24';
+                document.getElementById('pillIcon').innerText = '🟡'; document.getElementById('pillText').innerText = 'РОБОЧИЙ ОБ\'ЄМ • RIR 2';
+                verdictShort = 'RIR 2';
+            } else {
+                circle.style.stroke = '#f87171'; document.getElementById('scoreValue').style.color = '#f87171';
+                zone.innerText = 'ВІДПОЧИНОК'; zone.style.color = '#f87171';
+                pill.style.background = 'rgba(248,113,113,0.15)'; pill.style.borderColor = 'rgba(248,113,113,0.3)'; pill.style.color = '#f87171';
+                document.getElementById('pillIcon').innerText = '🔴'; document.getElementById('pillText').innerText = 'ЛЕГКА СЕСІЯ / ВІДПОЧИНОК';
+                verdictShort = 'Відпочинок';
             }
 
-            // Recent Workouts (last 6)
-            const wList = document.getElementById('recentWorkoutsList');
-            const sortedW = [...res.workouts].sort((a, b) => toSec(b.start) - toSec(a.start)).slice(0, 6);
-            wList.innerHTML = sortedW.map(w => {
-                const ts = toSec(w.start);
-                const d = new Date(ts * 1000);
-                const dateStr = d.toLocaleDateString('uk-UA', { day: '2-digit', month: '2-digit' }) + ' ' + d.toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
-                const curSplit = res.splitMap[String(ts)] || 'PULL';
-                const pills = SPLIT_CYCLE.map(s => `<button class="w-pill ${curSplit === s ? 'active-' + s : ''}" onclick="setWorkoutSplit(${ts}, '${s}')">${s}</button>`).join('');
-                return `<div class="workout-row"><div class="w-info"><span class="w-date">${dateStr}</span><span class="w-stats">${w.min} хв • ${w.cal} ккал</span></div><div class="w-pills">${pills}</div></div>`;
-            }).join('');
-        }
+            // 6 Module Cards
+            document.getElementById('m1Val').innerText = res.m1_sleep + '%';
+            document.getElementById('m1Sub').innerText = res.d.sleep_h.toFixed(1) + 'г';
+            document.getElementById('m1Meta').innerText = 'Deep ' + res.d.deep + 'м • Dip ' + res.d.hr_dip + '%';
+            setCard('m1Val', 'm1Bar', res.m1_sleep);
 
-        function selectPreviewSplit(s) {
-            if (lastData) renderPlan(computeEngine(lastData), s);
+            document.getElementById('m4Val').innerText = res.m4_rec + '%';
+            document.getElementById('m4Sub').innerText = 'HRV ' + res.d.hrv;
+            document.getElementById('m4Meta').innerText = 'RHR ' + res.d.rhr + ' • Стрес ' + res.sPre;
+            setCard('m4Val', 'm4Bar', res.m4_rec);
+
+            document.getElementById('m7Val').innerText = res.m7_anab + '%';
+            document.getElementById('m7Sub').innerText = 'ACWR ' + res.acwr;
+            const neatDiff = res.d.steps - 8500;
+            const neatHint = Math.abs(neatDiff) > 3000 ? ('NEAT ' + (neatDiff > 0 ? '+' : '') + Math.round(neatDiff * 0.04) + ' ккал') : ('Кроки ' + res.d.steps);
+            document.getElementById('m7Meta').innerText = 'EWMA 7/21 • ' + neatHint;
+            setCard('m7Val', 'm7Bar', res.m7_anab);
+
+            document.getElementById('m5Val').innerText = res.m5_health + '%';
+            document.getElementById('m5Sub').innerText = 'SpO2 ' + res.d.spo2 + '%';
+            document.getElementById('m5Meta').innerText = 'HRV CV ' + res.hrvCv + '% • 14–28д';
+            setCard('m5Val', 'm5Bar', res.m5_health);
+
+            document.getElementById('m6Val').innerText = res.m6_risk + '%';
+            document.getElementById('m6Sub').innerText = res.m6_type;
+            document.getElementById('m6Meta').innerText = res.m6_risk <= 15 ? 'Норма (≤15%)' : (res.m6_risk <= 40 ? 'Підвищена втома' : 'Високий ризик!');
+            setCard('m6Val', 'm6Bar', res.m6_risk, true);
+
+            document.getElementById('m2Val').innerText = res.m2_wqual + '% / ' + res.m3_weff + '%';
+            document.getElementById('m2Sub').innerText = 'Drift ' + (res.drift >= 0 ? '+' : '') + res.drift;
+            document.getElementById('m2Meta').innerText = 'Якість / Ефект. (SFR)';
+            setCard('m2Val', 'm2Bar', Math.round((res.m2_wqual + res.m3_weff) / 2));
+
+            // Push snapshot to Compact Widget
+            if (window.BridgeNative && window.BridgeNative.updateWidgetSnapshot) {
+                const snap = {
+                    readiness_str: res.comp + '%',
+                    verdict_str: verdictShort,
+                    file_time_str: fStr,
+                    sleep_str: 'Сон ' + res.m1_sleep + '%',
+                    rec_str: 'Відн. ' + res.m4_rec + '%',
+                    health_str: 'Здор. ' + res.m5_health + '%',
+                    risk_str: 'Ризик ' + res.m6_risk + '%',
+                    anab_pct: res.m7_anab,
+                    anab_str: 'Ресурси росту (Anabolic) • ' + res.m7_anab + '% • ACWR ' + res.acwr,
+                    sess_pct: Math.round((res.m2_wqual + res.m3_weff) / 2),
+                    sess_str: 'Остання сесія • Якість ' + res.m2_wqual + '% / SFR ' + res.m3_weff + '% (Drift ' + (res.drift >= 0 ? '+' : '') + res.drift + ')'
+                };
+                try {
+                    const wRes = window.BridgeNative.updateWidgetSnapshot(JSON.stringify(snap));
+                    if (wRes && wRes.startsWith('ERR:')) dbEl.innerText = wRes;
+                } catch (e) { dbEl.innerText = 'Widget Err: ' + (e.message || e); }
+            }
         }
 
         function syncData() {
@@ -1385,29 +561,20 @@ canvas { display: block; max-width: 100%; }
                     const path = (typeof window.BridgeNative.getDbPath === 'function') ? window.BridgeNative.getDbPath() : '';
                     if (rawJson && rawJson.length > 5) {
                         const parsed = JSON.parse(rawJson);
-                        if (parsed.error) {
-                            document.getElementById('dbStatus').innerText = 'Помилка SQL: ' + parsed.error;
-                        } else {
-                            renderAll(parsed);
-                        }
+                        if (parsed.error) document.getElementById('dbStatus').innerText = 'SQL Err: ' + parsed.error;
+                        else renderAll(parsed);
                     } else {
                         document.getElementById('dbStatus').innerText = 'Файл не знайдено (' + (path || '/bridge') + ')';
                     }
-                } else {
-                    renderAll({});
-                    document.getElementById('dbStatus').innerText = 'Локальний прев\'ю-режим';
                 }
             } catch (e) {
-                console.error(e);
                 document.getElementById('dbStatus').innerText = 'JS Err: ' + (e && e.message ? e.message : e);
             } finally {
                 setTimeout(() => { btn.innerText = 'Оновити'; }, 500);
             }
         }
 
-        window.onNativeResume = function() { syncData(); };
-        
-                window.onUpdateStatus = function(msg) {
+        window.onUpdateStatus = function(msg) {
             const btn = document.getElementById('updateBtn');
             if (msg.startsWith('ERR:')) {
                 btn.innerText = '⬇️ Оновити';
@@ -1422,14 +589,9 @@ canvas { display: block; max-width: 100%; }
             if (!window._updateApkUrl) return;
             document.getElementById('updateErrorRow').style.display = 'none';
             document.getElementById('updateBtn').innerText = 'Завантаження...';
-            if (window.BridgeNative && window.BridgeNative.installApkFromUrl) {
-                window.BridgeNative.installApkFromUrl(window._updateApkUrl);
-            } else {
-                window.location.href = window._updateApkUrl;
-            }
+            if (window.BridgeNative && window.BridgeNative.installApkFromUrl) window.BridgeNative.installApkFromUrl(window._updateApkUrl);
+            else window.location.href = window._updateApkUrl;
         }
-
-        const APP_VERSION = '1.2.11';
         async function checkAppUpdate() {
             try {
                 const resp = await fetch('https://api.github.com/repos/Lixer666/whoop-pro-readiness/releases/latest');
@@ -1447,6 +609,7 @@ canvas { display: block; max-width: 100%; }
             } catch (e) {}
         }
 
+        window.onNativeResume = function() { syncData(); };
         window.addEventListener('load', () => { setTimeout(syncData, 100); setTimeout(checkAppUpdate, 1500); });
     </script>
 </body>
