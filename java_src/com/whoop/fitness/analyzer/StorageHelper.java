@@ -135,17 +135,20 @@ public class StorageHelper {
                 if (rS > bS && minHr < 999) nadirPct = ((minTs - bS) * 100.0) / (rS - bS);
 
                 List<Integer> dayHrs = new ArrayList<>();
-                Cursor cdh = db.rawQuery("SELECT HEART_RATE FROM HUAWEI_ACTIVITY_SAMPLE WHERE TIMESTAMP BETWEEN ? AND ? AND HEART_RATE > 40 AND HEART_RATE < 200",
-                    new String[]{String.valueOf(bS - 6 * 3600L), String.valueOf(bS)});
+                Cursor cdh = db.rawQuery(
+                    "SELECT HEART_RATE FROM HUAWEI_ACTIVITY_SAMPLE a WHERE a.TIMESTAMP BETWEEN ? AND ? " +
+                    "AND a.HEART_RATE > 40 AND a.HEART_RATE < 140 AND (a.STEPS <= 0 OR a.STEPS IS NULL) " +
+                    "AND NOT EXISTS (SELECT 1 FROM HUAWEI_WORKOUT_SUMMARY_SAMPLE w WHERE a.TIMESTAMP BETWEEN w.START_TIMESTAMP AND w.END_TIMESTAMP)",
+                    new String[]{String.valueOf(bS - 12 * 3600L), String.valueOf(bS)});
                 if (cdh != null) {
                     while (cdh.moveToNext()) dayHrs.add(cdh.getInt(0));
                     cdh.close();
                 }
-                double hrDip = 0.0;
+                double hrDip = 13.0;
                 if (dayHrs.size() >= 5 && sleepHrs.size() >= 5) {
                     Collections.sort(dayHrs);
                     Collections.sort(sleepHrs);
-                    double mDay = percentile(dayHrs, 50);
+                    double mDay = percentile(dayHrs, 25);
                     double mSlp = percentile(sleepHrs, 50);
                     if (mDay > 0) hrDip = (mDay - mSlp) / mDay * 100.0;
                 }

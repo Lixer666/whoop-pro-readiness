@@ -164,17 +164,19 @@ def load_and_audit(db_path):
             nadir_hr = best_avg
             nadir_offset_h = (best_t - b_s) / 3600.0
 
-        # Daytime HR before sleep (6h before bed) for HR Dip
-        day_hr_rows = [r[0] for r in cur.execute(
-            "SELECT HEART_RATE FROM HUAWEI_ACTIVITY_SAMPLE WHERE TIMESTAMP BETWEEN ? AND ? AND HEART_RATE > 40 AND HEART_RATE < 200",
-            (b_s - 6 * 3600, b_s)
-        ).fetchall()]
-        sleep_hrs_list = [h for _, h in hr_rows]
+        # Daytime RESTING HR (STEPS <= 0, outside workouts, p25) for real HR Dip (10-18% norm)
+        day_hr_rows = sorted([r[0] for r in cur.execute(
+            "SELECT HEART_RATE FROM HUAWEI_ACTIVITY_SAMPLE a WHERE a.TIMESTAMP BETWEEN ? AND ? "
+            "AND a.HEART_RATE > 40 AND a.HEART_RATE < 140 AND (a.STEPS <= 0 OR a.STEPS IS NULL) "
+            "AND NOT EXISTS (SELECT 1 FROM HUAWEI_WORKOUT_SUMMARY_SAMPLE w WHERE a.TIMESTAMP BETWEEN w.START_TIMESTAMP AND w.END_TIMESTAMP)",
+            (b_s - 12 * 3600, b_s)
+        ).fetchall()])
+        sleep_hrs_list = sorted([h for _, h in hr_rows])
         hr_dip_pct = None
         if len(day_hr_rows) >= 5 and len(sleep_hrs_list) >= 5:
-            med_day = statistics.median(day_hr_rows)
-            med_sleep = statistics.median(sleep_hrs_list)
-            hr_dip_pct = (med_day - med_sleep) / med_day * 100.0
+            rest_day = percentile(day_hr_rows, 25)
+            med_sleep = percentile(sleep_hrs_list, 50)
+            hr_dip_pct = (rest_day - med_sleep) / rest_day * 100.0
 
         wake_dt = datetime.datetime.fromtimestamp(r_s)
         bed_dt = datetime.datetime.fromtimestamp(b_s)
@@ -402,13 +404,19 @@ def compute_7_metrics(daily):
         if z_hrv < -1.5 or anom_risk > 40.0:
             cap = min(cap, 52.0)
 
-        # 1. Sleep Efficiency & Architecture
+        # 1. Sleep Efficiency & Architecture (REM==0 treated as missing; HR Dip 10-18% optimal)
         prev_cal = cals[i - 1] if i > 0 else 0.0
         dyn_need = 7.7 + 0.0010 * prev_cal
         sleep_vs_need_z = (d["sleep_h"] - dyn_need) / 1.0
-        s_arch = 67.0 + 9.0 * sleep_vs_need_z + 5.0 * z_deep + 4.0 * z_rem + 3.0 * z_dip
-        if d["rem_min"] < 60:
-            s_arch -= 5.0
+        dip_val = d["hr_dip_pct"] if d["hr_dip_pct"] is not None else 13.0
+        dip_z = clamp((dip_val - 13.0) / 4.0, -2.0, 2.0)
+        rem_valid = (d["rem_min"] is not None and d["rem_min"] > 0)
+        if rem_valid:
+            s_arch = 67.0 + 9.0 * sleep_vs_need_z + 5.0 * z_deep + 4.0 * z_rem + 3.0 * dip_z
+            if d["rem_min"] < 60:
+                s_arch -= 5.0
+        else:
+            s_arch = 67.0 + 11.0 * sleep_vs_need_z + 6.0 * z_deep + 4.0 * dip_z
         s_arch = clamp(min(s_arch, cap), 10.0, 96.0)
 
         # 2. Workout Quality (only on workout days)
@@ -469,7 +477,10 @@ def compute_7_metrics(daily):
         bed_sd = statistics.stdev(beds7) if len(beds7) >= 3 else 0.8
         spo2_pen = (96.0 - d["spo2_avg"]) * 6.0 if (d["spo2_avg"] and d["spo2_avg"] < 96) else 0.0
         day_st_pen = max(0.0, (d["day_stress"] or 30.0) - 35.0) * 0.6
-        base_health = 68.0 + 6.0 * (z_hrv - z_rhr) - 40.0 * (hrv_cv - 0.07) - 5.0 * (bed_sd - 0.8) - spo2_pen - day_st_pen
+        steps14 = [daily[k]["steps"] for k in range(max(0, i - 13), i + 1)]
+        avg_steps_14 = sum(steps14) / max(1, len(steps14))
+        chronic_low_neat = min(4.0, (5000.0 - avg_steps_14) / 1000.0 * 1.5) if avg_steps_14 < 5000.0 else 0.0
+        base_health = 68.0 + 6.0 * (z_hrv - z_rhr) - 40.0 * (hrv_cv - 0.07) - 5.0 * (bed_sd - 0.8) - spo2_pen - day_st_pen - chronic_low_neat
         base_health = clamp(base_health, 15.0, 95.0)
 
         # 7. Anabolic Capacity (EWMA ACWR 7/21 + 7d parasympathetic + 3-night sleep + NEAT)
@@ -477,8 +488,9 @@ def compute_7_metrics(daily):
         slp_3 = sum(sleeps[max(0, i - 2):i + 1]) / min(3, i + 1)
         slp_3_z = (slp_3 - 8.2) / 0.9
         acwr_pen = 0.0 if 0.80 <= acwr <= 1.25 else abs(acwr - 1.05) * 18.0
-        neat_adj = clamp((d["steps"] - 8500.0) / 4000.0, -1.0, 1.0) * 3.0
-        anabolic = 67.0 + 7.0 * para_7 + 7.0 * slp_3_z - acwr_pen + neat_adj - max(0.0, s_pre - 42.0) * 0.8
+        neat_limit = min(13500.0, avg_steps_14 + 3000.0)
+        neat_pen = min(6.0, (d["steps"] - neat_limit) / 1000.0 * 1.5) if d["steps"] > neat_limit else 0.0
+        anabolic = 67.0 + 7.0 * para_7 + 7.0 * slp_3_z - acwr_pen - neat_pen - max(0.0, s_pre - 42.0) * 0.8
         anabolic = clamp(min(anabolic, cap), 15.0, 95.0)
 
         # Composite Readiness (with hard cap + pre-workout stress penalty)
