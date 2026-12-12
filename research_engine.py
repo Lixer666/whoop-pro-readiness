@@ -285,7 +285,7 @@ def load_and_audit(db_path):
         stress_p90 = percentile(sorted(st_rows), 90) if st_rows else None
 
         w = workout_by_date.get(d_str)
-        stress_pre = stress_p90
+        stress_pre = day_stress
         if w:
             pre_rows = [r[0] for r in cur.execute(
                 "SELECT STRESS FROM HUAWEI_STRESS_SAMPLE WHERE TIMESTAMP BETWEEN ? AND ? AND STRESS > 0",
@@ -487,7 +487,7 @@ def compute_7_metrics(daily):
         para_7 = sum(rolling_z(hrvs, k, 28) - rolling_z(rhrs, k, 28) for k in range(max(0, i - 6), i + 1)) / min(7, i + 1)
         slp_3 = sum(sleeps[max(0, i - 2):i + 1]) / min(3, i + 1)
         slp_3_z = (slp_3 - 8.2) / 0.9
-        acwr_pen = 0.0 if 0.80 <= acwr <= 1.25 else abs(acwr - 1.05) * 18.0
+        acwr_pen = 0.0 if 0.60 <= acwr <= 1.25 else abs(acwr - 1.05) * 18.0
         neat_limit = min(13500.0, avg_steps_14 + 3000.0)
         neat_pen = min(6.0, (d["steps"] - neat_limit) / 1000.0 * 1.5) if d["steps"] > neat_limit else 0.0
         anabolic = 67.0 + 7.0 * para_7 + 7.0 * slp_3_z - acwr_pen - neat_pen - max(0.0, s_pre - 42.0) * 0.8

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>WHOOP Pro v1.3.1</title>
+    <title>WHOOP Pro v1.3.2</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
@@ -86,6 +86,43 @@
         .mod-meta { font-size: 9.5px; color: #cbd5e1; line-height: 1.35; }
         .footer-status { font-size: 9.5px; color: #475569; text-align: center; margin-top: 4px; }
     </style>
+
+<style>
+/* Essential fallback CSS for WebView */
+.grid { display: grid; }
+.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.justify-center { justify-content: center; }
+.space-x-1 > * + * { margin-left: 0.25rem; }
+.space-x-2 > * + * { margin-left: 0.5rem; }
+.space-y-2 > * + * { margin-top: 0.5rem; }
+.space-y-4 > * + * { margin-top: 1rem; }
+.gap-3 { gap: 0.75rem; }
+.p-4 { padding: 1rem; }
+.px-4 { padding-left: 1rem; padding-right: 1rem; }
+.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+.rounded-2xl { border-radius: 1rem; }
+.rounded-3xl { border-radius: 1.5rem; }
+.text-white { color: #ffffff; }
+.text-emerald-400 { color: #34d399; }
+.text-slate-400 { color: #94a3b8; }
+.text-slate-300 { color: #cbd5e1; }
+.text-xs { font-size: 0.75rem; line-height: 1rem; }
+.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+.font-black { font-weight: 900; }
+.font-bold { font-weight: 700; }
+.font-extrabold { font-weight: 800; }
+.w-full { width: 100%; }
+.h-48 { height: 12rem; }
+.h-56 { height: 14rem; }
+.h-64 { height: 16rem; }
+canvas { display: block; max-width: 100%; }
+</style>
+
 
 <style>
 /* Essential fallback CSS for WebView */
@@ -248,7 +285,7 @@ canvas { display: block; max-width: 100%; }
         </div>
     </section>
 
-    <div class="footer-status font-mono">WHOOP Pro v1.3.1 • Anti-Inflation 7-Module Engine</div>
+    <div class="footer-status font-mono">WHOOP Pro v1.3.2 • Anti-Inflation 7-Module Engine</div>
 
     <!-- ACCUNIQ BODY PROFILE MODAL -->
     <div id="bodyModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:99;padding:20px;align-items:center;justify-content:center;">
@@ -269,7 +306,7 @@ canvas { display: block; max-width: 100%; }
     </div>
 
     <script>
-        const APP_VERSION = '1.3.1';
+        const APP_VERSION = '1.3.2';
         const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
         function loadBodyProfile() {
@@ -335,7 +372,7 @@ canvas { display: block; max-width: 100%; }
             const daily = sleeps.map(s => {
                 const w = wByDate[s.date] || null;
                 const durMin = s.sleep_h * 60.0;
-                const sPre = (w && w.stress_pre > 0) ? w.stress_pre : (s.stress_p90 || s.day_stress || 30.0);
+                const sPre = (w && w.stress_pre > 0) ? w.stress_pre : (s.day_stress || 30.0);
                 return {
                     ...s,
                     deep_pct: durMin > 0 ? (s.deep / durMin * 100.0) : 0.0,
@@ -436,7 +473,7 @@ canvas { display: block; max-width: 100%; }
             const para7 = paraSum / Math.max(1, paraCnt);
             const slp3Arr = slps.slice(Math.max(0, i - 2), i + 1);
             const slp3 = slp3Arr.reduce((a, b) => a + b, 0) / slp3Arr.length;
-            const acwrPen = (acwr >= 0.80 && acwr <= 1.25) ? 0.0 : Math.abs(acwr - 1.05) * 18.0;
+            const acwrPen = (acwr >= 0.60 && acwr <= 1.25) ? 0.0 : Math.abs(acwr - 1.05) * 18.0;
             const neatLimit = Math.min(13500.0, avgSteps14 + 3000.0);
             const neatPen = d.steps > neatLimit ? Math.min(6.0, (d.steps - neatLimit) / 1000.0 * 1.5) : 0.0;
             const anabolic = clamp(Math.min(67.0 + 7.0 * para7 + 7.0 * ((slp3 - 8.2) / 0.9) - acwrPen - neatPen - Math.max(0.0, sPre - 42.0) * 0.8, cap), 15.0, 95.0);
