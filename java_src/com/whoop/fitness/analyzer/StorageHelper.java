@@ -291,4 +291,14 @@ public class StorageHelper {
         sb.append("]}");
         return sb.toString();
     }
+
+    public static String computeWidgetSnapshot(Context ctx) {
+        String raw = getBridgeDbJson();
+        String snap = MetricsEngine.computeSnapshot(raw);
+        if (snap != null && !snap.isEmpty() && ctx != null) {
+            savePref(ctx, "widget_snapshot", snap);
+        }
+        return snap;
+    }
+
 }
