@@ -263,17 +263,43 @@ public class MetricsEngine {
             int m7 = (int) Math.round(anabolic);
             int driftInt = (int) Math.round(lastDrift);
 
+            String riskLabel = anomRisk <= 15.0 ? "Normal" : (acuteSig >= chronicSig && (zRhr > 0.8 || zHrv < -1.0 || spo2Risk > 0) ? "Acute Risk" : "Overtrain");
+            String acwrNote = acwr < 0.80 ? "Мало стимулу" : (acwr > 1.35 ? "Перегруз" : "Оптимум");
+            String sleepNote = slpH > 9.8 ? "Пересип" : (slpH < 6.5 ? "Недосип" : "");
             JSONObject snap = new JSONObject();
             snap.put("file_last_modified", data.optLong("file_last_modified", System.currentTimeMillis()));
+            snap.put("readiness_val", comp);
             snap.put("readiness_str", comp + "%");
             snap.put("verdict_str", verdict);
+            snap.put("sleep_pct", m1);
+            snap.put("rec_pct", m4);
+            snap.put("health_pct", m5);
+            snap.put("risk_pct", m6);
+            snap.put("anab_pct", m7);
+            snap.put("sess_pct", (m2 + m3) / 2);
+            snap.put("sleep_h", String.format(Locale.US, "%.1f", slpH));
+            snap.put("deep_m", (int) Math.round(d.optDouble("deep", 0)));
+            snap.put("rem_m", (int) Math.round(rem));
+            snap.put("dip_pct", (int) Math.round(d.optDouble("hr_dip", 0)));
+            snap.put("sleep_note", sleepNote);
+            snap.put("hrv", (int) Math.round(d.optDouble("hrv", 0)));
+            snap.put("rhr", (int) Math.round(d.optDouble("rhr", 0)));
+            snap.put("stress", (int) Math.round(sPre));
+            snap.put("acwr", String.format(Locale.US, "%.2f", acwr));
+            snap.put("acwr_note", acwrNote);
+            snap.put("steps_prev", todaySteps);
+            snap.put("spo2", (int) Math.round(spo2));
+            snap.put("hrv_cv", (int) Math.round(hrvCv * 100.0));
+            snap.put("risk_label", riskLabel);
+            snap.put("last_q", m2);
+            snap.put("last_sfr", m3);
+            snap.put("last_drift", driftInt);
+            // Backward-compatible strings for parity checks
             snap.put("sleep_str", "Сон " + m1 + "%");
             snap.put("rec_str", "Відн. " + m4 + "%");
             snap.put("health_str", "Здор. " + m5 + "%");
             snap.put("risk_str", "Ризик " + m6 + "%");
-            snap.put("anab_pct", m7);
             snap.put("anab_str", "Ресурси росту • " + m7 + "% • ACWR " + String.format(Locale.US, "%.2f", acwr) + (acwr < 0.80 ? " • Мало стимулу" : ""));
-            snap.put("sess_pct", (m2 + m3) / 2);
             snap.put("sess_str", "Остання сесія • Якість " + m2 + "% / SFR " + m3 + "% (Drift " + (driftInt >= 0 ? "+" : "") + driftInt + ")");
             return snap.toString();
         } catch (Throwable t) {
