@@ -110,11 +110,21 @@ public class StorageHelper {
                 int hrv = cs.getInt(5);
                 int spo2 = cs.getInt(6);
 
-                // REM minutes
+                // Deep (STAGE=2) & REM (STAGE=3) minutes using MILLISECONDS (bedMs, riseMs)
                 int rem = 0;
-                Cursor cr = db.rawQuery("SELECT COUNT(*) FROM HUAWEI_SLEEP_STAGE_SAMPLE WHERE STAGE = 3 AND TIMESTAMP BETWEEN ? AND ?",
-                    new String[]{String.valueOf(bS), String.valueOf(rS)});
-                if (cr != null) { if (cr.moveToFirst()) rem = cr.getInt(0); cr.close(); }
+                int stageDeep = 0;
+                Cursor cr = db.rawQuery("SELECT STAGE, COUNT(*) FROM HUAWEI_SLEEP_STAGE_SAMPLE WHERE STAGE IN (2,3) AND TIMESTAMP BETWEEN ? AND ? GROUP BY STAGE",
+                    new String[]{String.valueOf(bedMs), String.valueOf(riseMs)});
+                if (cr != null) {
+                    while (cr.moveToNext()) {
+                        int stCode = cr.getInt(0);
+                        int cnt = cr.getInt(1);
+                        if (stCode == 2) stageDeep = cnt;
+                        else if (stCode == 3) rem = cnt;
+                    }
+                    cr.close();
+                }
+                if (stageDeep > 0) deep = stageDeep;
 
                 // HR Dip & Nadir from HUAWEI_ACTIVITY_SAMPLE
                 List<Integer> sleepHrs = new ArrayList<>();

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>WHOOP Pro v1.3.3</title>
+    <title>WHOOP Pro v1.3.4</title>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
@@ -86,6 +86,43 @@
         .mod-meta { font-size: 9.5px; color: #cbd5e1; line-height: 1.35; }
         .footer-status { font-size: 9.5px; color: #475569; text-align: center; margin-top: 4px; }
     </style>
+
+<style>
+/* Essential fallback CSS for WebView */
+.grid { display: grid; }
+.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.justify-center { justify-content: center; }
+.space-x-1 > * + * { margin-left: 0.25rem; }
+.space-x-2 > * + * { margin-left: 0.5rem; }
+.space-y-2 > * + * { margin-top: 0.5rem; }
+.space-y-4 > * + * { margin-top: 1rem; }
+.gap-3 { gap: 0.75rem; }
+.p-4 { padding: 1rem; }
+.px-4 { padding-left: 1rem; padding-right: 1rem; }
+.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+.rounded-2xl { border-radius: 1rem; }
+.rounded-3xl { border-radius: 1.5rem; }
+.text-white { color: #ffffff; }
+.text-emerald-400 { color: #34d399; }
+.text-slate-400 { color: #94a3b8; }
+.text-slate-300 { color: #cbd5e1; }
+.text-xs { font-size: 0.75rem; line-height: 1rem; }
+.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+.font-black { font-weight: 900; }
+.font-bold { font-weight: 700; }
+.font-extrabold { font-weight: 800; }
+.w-full { width: 100%; }
+.h-48 { height: 12rem; }
+.h-56 { height: 14rem; }
+.h-64 { height: 16rem; }
+canvas { display: block; max-width: 100%; }
+</style>
+
 
 <style>
 /* Essential fallback CSS for WebView */
@@ -322,7 +359,7 @@ canvas { display: block; max-width: 100%; }
         </div>
     </section>
 
-    <div class="footer-status font-mono">WHOOP Pro v1.3.3 • Anti-Inflation 7-Module Engine</div>
+    <div class="footer-status font-mono">WHOOP Pro v1.3.4 • Anti-Inflation 7-Module Engine</div>
 
     <!-- ACCUNIQ BODY PROFILE MODAL -->
     <div id="bodyModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:99;padding:20px;align-items:center;justify-content:center;">
@@ -343,7 +380,7 @@ canvas { display: block; max-width: 100%; }
     </div>
 
     <script>
-        const APP_VERSION = '1.3.3';
+        const APP_VERSION = '1.3.4';
         const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
         function loadBodyProfile() {
@@ -472,17 +509,20 @@ canvas { display: block; max-width: 100%; }
             else if (d.sleep_h <= 6.5) cap = Math.min(cap, 58.0);
             if (zHrv < -1.5 || anomRisk > 40.0) cap = Math.min(cap, 52.0);
 
-            // 1. Sleep Efficiency & Arch (REM<=0 treated as missing; HR Dip 10-18% norm)
+            // 1. Sleep Efficiency & Arch (Deep 18-25%, REM 20-25%, personal HR Dip Z, oversleep >9.8h, 7d volatility)
             const prevCal = i > 0 ? cals[i - 1] : 0.0;
-            const dynNeed = 7.7 + 0.0010 * prevCal;
-            const dipZ = clamp(((d.hr_dip || 13.0) - 13.0) / 4.0, -2.0, 2.0);
-            let sArch;
-            if (d.rem && d.rem > 0) {
-                sArch = 67.0 + 9.0 * (d.sleep_h - dynNeed) + 5.0 * zDeep + 4.0 * zRem + 3.0 * dipZ;
-                if (d.rem < 60) sArch -= 5.0;
-            } else {
-                sArch = 67.0 + 11.0 * (d.sleep_h - dynNeed) + 6.0 * zDeep + 4.0 * dipZ;
-            }
+            const dynNeed = Math.min(9.0, 7.7 + 0.0010 * prevCal);
+            const effSlpH = Math.min(d.sleep_h, 9.0);
+            const oversleepPen = d.sleep_h > 9.8 ? clamp((d.sleep_h - 9.8) * 4.0 + 4.0, 4.0, 8.0) : 0.0;
+            const slp7 = slps.slice(Math.max(0, i - 6), i + 1);
+            const slpSd = slp7.length >= 3 ? stdev(slp7) : 0.8;
+            const volPen = slpSd > 1.3 ? Math.min(6.0, (slpSd - 1.3) * 4.0) : 0.0;
+            const deepOptZ = clamp((d.deep_pct - 21.5) / 5.0, -2.0, 2.0);
+            const remOptZ = (d.rem && d.rem > 0) ? clamp((d.rem_pct - 22.5) / 5.0, -2.0, 2.0) : 0.0;
+            const dipZPers = clamp(zDip, -2.0, 2.0);
+            let sArch = (d.rem && d.rem > 0)
+                ? (67.0 + 9.0 * (effSlpH - dynNeed) + 5.0 * deepOptZ + 5.0 * remOptZ + 3.0 * dipZPers - oversleepPen - volPen)
+                : (67.0 + 11.0 * (effSlpH - dynNeed) + 6.0 * deepOptZ + 4.0 * dipZPers - oversleepPen - volPen);
             sArch = clamp(Math.min(sArch, cap), 10.0, 96.0);
 
             // 4. Recovery Efficiency (base 72.0 calibrated)
@@ -510,9 +550,10 @@ canvas { display: block; max-width: 100%; }
             const para7 = paraSum / Math.max(1, paraCnt);
             const slp3Arr = slps.slice(Math.max(0, i - 2), i + 1);
             const slp3 = slp3Arr.reduce((a, b) => a + b, 0) / slp3Arr.length;
-            const acwrPen = (acwr >= 0.60 && acwr <= 1.25) ? 0.0 : Math.abs(acwr - 1.05) * 18.0;
+            const acwrPen = acwr > 1.35 ? (acwr - 1.35) * 25.0 : 0.0;
             const neatLimit = Math.min(13500.0, avgSteps14 + 3000.0);
-            const neatPen = d.steps > neatLimit ? Math.min(6.0, (d.steps - neatLimit) / 1000.0 * 1.5) : 0.0;
+            const ySteps = i > 0 ? (daily[i - 1].steps || 0) : d.steps;
+            const neatPen = ySteps > neatLimit ? Math.min(6.0, (ySteps - neatLimit) / 1000.0 * 1.5) : 0.0;
             const anabolic = clamp(Math.min(67.0 + 7.0 * para7 + 7.0 * ((slp3 - 8.2) / 0.9) - acwrPen - neatPen - Math.max(0.0, sPre - 42.0) * 0.8, cap), 15.0, 95.0);
 
             // 2 & 3. Latest workout Quality & Efficiency (SFR)
@@ -557,7 +598,7 @@ canvas { display: block; max-width: 100%; }
                 m7_anab: Math.round(anabolic),
                 acwr: acwr.toFixed(2),
                 drift: Math.round(lastDrift),
-                d, sPre: Math.round(sPre), hrvCv: Math.round(hrvCv * 100)
+                d, ySteps, sPre: Math.round(sPre), hrvCv: Math.round(hrvCv * 100)
             };
         }
 
@@ -621,7 +662,7 @@ canvas { display: block; max-width: 100%; }
             // 6 Module Cards
             document.getElementById('m1Val').innerText = res.m1_sleep + '%';
             document.getElementById('m1Sub').innerText = res.d.sleep_h.toFixed(1) + 'г';
-            const remTxt = (res.d.rem && res.d.rem > 0) ? (res.d.rem + 'м') : '—'; document.getElementById('m1Meta').innerText = 'Deep ' + res.d.deep + 'м • REM ' + remTxt + ' • Dip ' + res.d.hr_dip + '%';
+            const remTxt = (res.d.rem && res.d.rem > 0) ? (res.d.rem + 'м') : '—'; const slpTag = res.d.sleep_h > 9.8 ? ' • Пересип' : ''; document.getElementById('m1Meta').innerText = 'Deep ' + res.d.deep + 'м • REM ' + remTxt + ' • Dip ' + res.d.hr_dip + '%' + slpTag;
             setCard('m1Val', 'm1Bar', res.m1_sleep);
 
             document.getElementById('m4Val').innerText = res.m4_rec + '%';
@@ -632,8 +673,9 @@ canvas { display: block; max-width: 100%; }
             document.getElementById('m7Val').innerText = res.m7_anab + '%';
             document.getElementById('m7Sub').innerText = 'ACWR ' + res.acwr;
             const neatDiff = res.d.steps - 8500;
-            const neatHint = Math.abs(neatDiff) > 3000 ? ('NEAT ' + (neatDiff > 0 ? '+' : '') + Math.round(neatDiff * 0.04) + ' ккал') : ('Кроки ' + res.d.steps);
-            document.getElementById('m7Meta').innerText = 'EWMA 7/21 • ' + neatHint;
+            const neatKcal = Math.round((res.ySteps - 8500) * 0.04);
+            const neatHint = neatKcal > 250 ? ('NEAT +' + neatKcal + ' ккал') : ('Вчора ' + res.ySteps + ' кр.');
+            document.getElementById('m7Meta').innerText = (parseFloat(res.acwr) < 0.80 ? 'Мало стимулу • ' : 'EWMA 7/21 • ') + neatHint;
             setCard('m7Val', 'm7Bar', res.m7_anab);
 
             document.getElementById('m5Val').innerText = res.m5_health + '%';

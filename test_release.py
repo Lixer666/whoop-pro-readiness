@@ -31,8 +31,8 @@ def check_apk_and_dex():
     if "com.whoop.fitness.analyzer.REFRESH_WIDGET" not in m_txt:
         print("FAILED: REFRESH_WIDGET missing from AndroidManifest.xml")
         return False
-    if 'android:versionName="1.3.3"' not in m_txt:
-        print("FAILED: versionName=1.3.3 missing from AndroidManifest.xml")
+    if 'android:versionName="1.3.4"' not in m_txt:
+        print("FAILED: versionName=1.3.4 missing from AndroidManifest.xml")
         return False
 
     with zipfile.ZipFile(APK_PATH, "r") as zf:
@@ -55,7 +55,7 @@ def check_apk_and_dex():
         print(f"FAILED: Classes missing in APK classes.dex: {missing}")
         return False
 
-    print(f"OK [1/3]: APK verified (apksigner OK), Manifest v1.3.3 + REFRESH_WIDGET OK, all 7 classes present in classes.dex ({len(dex_bytes)} bytes).")
+    print(f"OK [1/3]: APK verified (apksigner OK), Manifest v1.3.4 + REFRESH_WIDGET OK, all 7 classes present in classes.dex ({len(dex_bytes)} bytes).")
     return True
 
 

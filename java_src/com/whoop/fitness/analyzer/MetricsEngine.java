@@ -67,6 +67,7 @@ public class MetricsEngine {
             List<Double> slps = new ArrayList<>();
             List<Double> deeps = new ArrayList<>();
             List<Double> rems = new ArrayList<>();
+            List<Double> dips = new ArrayList<>();
             List<Double> cals = new ArrayList<>();
             List<Double> trimps = new ArrayList<>();
             List<JSONObject> wList = new ArrayList<>();
@@ -90,6 +91,7 @@ public class MetricsEngine {
                 slps.add(sh);
                 deeps.add(durMin > 0 ? (deep / durMin * 100.0) : 0.0);
                 rems.add(durMin > 0 ? (rem / durMin * 100.0) : 0.0);
+                dips.add(s.optDouble("hr_dip", 13.0));
                 cals.add(w != null ? (double) w.optInt("cal", 0) : 0.0);
 
                 double sPre = (w != null && w.optDouble("stress_pre", -1.0) > 0)
@@ -138,18 +140,21 @@ public class MetricsEngine {
             else if (slpH <= 6.5) cap = Math.min(cap, 58.0);
             if (zHrv < -1.5 || anomRisk > 40.0) cap = Math.min(cap, 52.0);
 
-            // 1. Sleep Efficiency & Arch
+            // 1. Sleep Efficiency & Arch (Deep 18-25%, REM 20-25%, personal HR Dip Z, oversleep >9.8h, 7d volatility)
             double prevCal = i > 0 ? cals.get(i - 1) : 0.0;
-            double dynNeed = 7.7 + 0.0010 * prevCal;
-            double dipZ = clamp((d.optDouble("hr_dip", 13.0) - 13.0) / 4.0, -2.0, 2.0);
+            double dynNeed = Math.min(9.0, 7.7 + 0.0010 * prevCal);
+            double effSlpH = Math.min(slpH, 9.0);
+            double oversleepPen = slpH > 9.8 ? clamp((slpH - 9.8) * 4.0 + 4.0, 4.0, 8.0) : 0.0;
+            List<Double> slp7 = slps.subList(Math.max(0, i - 6), i + 1);
+            double slpSd = slp7.size() >= 3 ? stdev(slp7) : 0.8;
+            double volPen = slpSd > 1.3 ? Math.min(6.0, (slpSd - 1.3) * 4.0) : 0.0;
+            double deepOptZ = clamp((deeps.get(i) - 21.5) / 5.0, -2.0, 2.0);
             double rem = d.optDouble("rem", 0.0);
-            double sArch;
-            if (rem > 0) {
-                sArch = 67.0 + 9.0 * (slpH - dynNeed) + 5.0 * zDeep + 4.0 * zRem + 3.0 * dipZ;
-                if (rem < 60) sArch -= 5.0;
-            } else {
-                sArch = 67.0 + 11.0 * (slpH - dynNeed) + 6.0 * zDeep + 4.0 * dipZ;
-            }
+            double remOptZ = rem > 0 ? clamp((rems.get(i) - 22.5) / 5.0, -2.0, 2.0) : 0.0;
+            double dipZ = clamp(rollingZ(dips, i, 28), -2.0, 2.0);
+            double sArch = rem > 0
+                ? (67.0 + 9.0 * (effSlpH - dynNeed) + 5.0 * deepOptZ + 5.0 * remOptZ + 3.0 * dipZ - oversleepPen - volPen)
+                : (67.0 + 11.0 * (effSlpH - dynNeed) + 6.0 * deepOptZ + 4.0 * dipZ - oversleepPen - volPen);
             sArch = clamp(Math.min(sArch, cap), 10.0, 96.0);
 
             // 4. Recovery Efficiency (base 72.0)
@@ -194,8 +199,8 @@ public class MetricsEngine {
             double slp3Sum = 0; int slp3Cnt = 0;
             for (int k = Math.max(0, i - 2); k <= i; k++) { slp3Sum += slps.get(k); slp3Cnt++; }
             double slp3 = slp3Sum / Math.max(1, slp3Cnt);
-            double acwrPen = (acwr >= 0.60 && acwr <= 1.25) ? 0.0 : Math.abs(acwr - 1.05) * 18.0;
-            int todaySteps = d.optInt("steps", 0);
+            double acwrPen = acwr > 1.35 ? (acwr - 1.35) * 25.0 : 0.0;
+            int todaySteps = i > 0 ? sleeps.getJSONObject(i - 1).optInt("steps", 0) : d.optInt("steps", 0);
             double neatLimit = Math.min(13500.0, avgSteps14 + 3000.0);
             double neatPen = todaySteps > neatLimit ? Math.min(6.0, (todaySteps - neatLimit) / 1000.0 * 1.5) : 0.0;
             double anabolic = clamp(Math.min(67.0 + 7.0 * para7 + 7.0 * ((slp3 - 8.2) / 0.9) - acwrPen - neatPen - Math.max(0.0, sPre - 42.0) * 0.8, cap), 15.0, 95.0);
@@ -267,7 +272,7 @@ public class MetricsEngine {
             snap.put("health_str", "Здор. " + m5 + "%");
             snap.put("risk_str", "Ризик " + m6 + "%");
             snap.put("anab_pct", m7);
-            snap.put("anab_str", "Ресурси росту (Anabolic) • " + m7 + "% • ACWR " + String.format(Locale.US, "%.2f", acwr));
+            snap.put("anab_str", "Ресурси росту • " + m7 + "% • ACWR " + String.format(Locale.US, "%.2f", acwr) + (acwr < 0.80 ? " • Мало стимулу" : ""));
             snap.put("sess_pct", (m2 + m3) / 2);
             snap.put("sess_str", "Остання сесія • Якість " + m2 + "% / SFR " + m3 + "% (Drift " + (driftInt >= 0 ? "+" : "") + driftInt + ")");
             return snap.toString();

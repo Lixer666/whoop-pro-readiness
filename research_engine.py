@@ -133,11 +133,11 @@ def load_and_audit(db_path):
         dur_min = (r_s - b_s) / 60.0
         stages = dict(cur.execute(
             "SELECT STAGE, COUNT(*) FROM HUAWEI_SLEEP_STAGE_SAMPLE WHERE TIMESTAMP BETWEEN ? AND ? GROUP BY STAGE",
-            (b_s, r_s)
+            (bed_ms, rise_ms)
         ).fetchall())
         rem_min = stages.get(3, 0)
         light_min = stages.get(1, 0)
-        deep_min = deep_part if (deep_part and deep_part > 0) else stages.get(2, 0)
+        deep_min = stages.get(2, 0) if stages.get(2, 0) > 0 else (deep_part if (deep_part and deep_part > 0) else 0)
 
         # HR during sleep (from HUAWEI_ACTIVITY_SAMPLE)
         hr_rows = cur.execute(
@@ -404,19 +404,24 @@ def compute_7_metrics(daily):
         if z_hrv < -1.5 or anom_risk > 40.0:
             cap = min(cap, 52.0)
 
-        # 1. Sleep Efficiency & Architecture (REM==0 treated as missing; HR Dip 10-18% optimal)
+        # 1. Sleep Efficiency & Architecture (real Deep/REM %, personal HR Dip Z-score, oversleep inertia, 7d volatility)
         prev_cal = cals[i - 1] if i > 0 else 0.0
-        dyn_need = 7.7 + 0.0010 * prev_cal
-        sleep_vs_need_z = (d["sleep_h"] - dyn_need) / 1.0
-        dip_val = d["hr_dip_pct"] if d["hr_dip_pct"] is not None else 13.0
-        dip_z = clamp((dip_val - 13.0) / 4.0, -2.0, 2.0)
+        dyn_need = min(9.0, 7.7 + 0.0010 * prev_cal)
+        eff_sleep_h = min(d["sleep_h"], 9.0) if d["sleep_h"] > 9.0 else d["sleep_h"]
+        sleep_vs_need_z = (eff_sleep_h - dyn_need) / 1.0
+        oversleep_pen = clamp((d["sleep_h"] - 9.8) * 4.0 + 4.0, 4.0, 8.0) if d["sleep_h"] > 9.8 else 0.0
+        slp7 = sleeps[max(0, i - 6):i + 1]
+        slp_sd = statistics.stdev(slp7) if len(slp7) >= 3 else 0.8
+        vol_pen = min(6.0, (slp_sd - 1.3) * 4.0) if slp_sd > 1.3 else 0.0
+        # Deep opt 18-25%, REM opt 20-25%
+        deep_z_opt = clamp((d["deep_pct"] - 21.5) / 5.0, -2.0, 2.0)
         rem_valid = (d["rem_min"] is not None and d["rem_min"] > 0)
+        rem_z_opt = clamp((d["rem_pct"] - 22.5) / 5.0, -2.0, 2.0) if rem_valid else 0.0
+        dip_z_pers = clamp(z_dip, -2.0, 2.0)
         if rem_valid:
-            s_arch = 67.0 + 9.0 * sleep_vs_need_z + 5.0 * z_deep + 4.0 * z_rem + 3.0 * dip_z
-            if d["rem_min"] < 60:
-                s_arch -= 5.0
+            s_arch = 67.0 + 9.0 * sleep_vs_need_z + 5.0 * deep_z_opt + 5.0 * rem_z_opt + 3.0 * dip_z_pers - oversleep_pen - vol_pen
         else:
-            s_arch = 67.0 + 11.0 * sleep_vs_need_z + 6.0 * z_deep + 4.0 * dip_z
+            s_arch = 67.0 + 11.0 * sleep_vs_need_z + 6.0 * deep_z_opt + 4.0 * dip_z_pers - oversleep_pen - vol_pen
         s_arch = clamp(min(s_arch, cap), 10.0, 96.0)
 
         # 2. Workout Quality (only on workout days)
@@ -487,9 +492,10 @@ def compute_7_metrics(daily):
         para_7 = sum(rolling_z(hrvs, k, 28) - rolling_z(rhrs, k, 28) for k in range(max(0, i - 6), i + 1)) / min(7, i + 1)
         slp_3 = sum(sleeps[max(0, i - 2):i + 1]) / min(3, i + 1)
         slp_3_z = (slp_3 - 8.2) / 0.9
-        acwr_pen = 0.0 if 0.60 <= acwr <= 1.25 else abs(acwr - 1.05) * 18.0
+        acwr_pen = (acwr - 1.35) * 25.0 if acwr > 1.35 else 0.0
         neat_limit = min(13500.0, avg_steps_14 + 3000.0)
-        neat_pen = min(6.0, (d["steps"] - neat_limit) / 1000.0 * 1.5) if d["steps"] > neat_limit else 0.0
+        y_steps = daily[i - 1]["steps"] if i > 0 else d["steps"]
+        neat_pen = min(6.0, (y_steps - neat_limit) / 1000.0 * 1.5) if y_steps > neat_limit else 0.0
         anabolic = 67.0 + 7.0 * para_7 + 7.0 * slp_3_z - acwr_pen - neat_pen - max(0.0, s_pre - 42.0) * 0.8
         anabolic = clamp(min(anabolic, cap), 15.0, 95.0)
 
