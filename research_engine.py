@@ -395,12 +395,13 @@ def compute_7_metrics(daily):
         else:
             anom_type = "Overtraining Drift"
 
-        # Hard Bottleneck Cap
-        cap = 100.0
+        # Separate Sleep duration cap vs systemic illness/HRV Bottleneck Cap
+        sleep_cap = 100.0
         if d["sleep_h"] < 5.5:
-            cap = min(cap, 45.0)
+            sleep_cap = 45.0
         elif d["sleep_h"] <= 6.5:
-            cap = min(cap, 58.0)
+            sleep_cap = 58.0
+        cap = sleep_cap
         if z_hrv < -1.5 or anom_risk > 40.0:
             cap = min(cap, 52.0)
 
@@ -422,7 +423,7 @@ def compute_7_metrics(daily):
             s_arch = 67.0 + 9.0 * sleep_vs_need_z + 5.0 * deep_z_opt + 5.0 * rem_z_opt + 3.0 * dip_z_pers - oversleep_pen - vol_pen
         else:
             s_arch = 67.0 + 11.0 * sleep_vs_need_z + 6.0 * deep_z_opt + 4.0 * dip_z_pers - oversleep_pen - vol_pen
-        s_arch = clamp(min(s_arch, cap), 10.0, 96.0)
+        s_arch = clamp(min(s_arch, sleep_cap), 10.0, 96.0)
 
         # 2. Workout Quality (only on workout days)
         w_qual = None
@@ -485,7 +486,8 @@ def compute_7_metrics(daily):
         steps14 = [daily[k]["steps"] for k in range(max(0, i - 13), i + 1)]
         avg_steps_14 = sum(steps14) / max(1, len(steps14))
         chronic_low_neat = min(4.0, (5000.0 - avg_steps_14) / 1000.0 * 1.5) if avg_steps_14 < 5000.0 else 0.0
-        base_health = 68.0 + 6.0 * (z_hrv - z_rhr) - 40.0 * (hrv_cv - 0.07) - 5.0 * (bed_sd - 0.8) - spo2_pen - day_st_pen - chronic_low_neat
+        risk_health_pen = (anom_risk - 30.0) * 0.6 if anom_risk > 30.0 else 0.0
+        base_health = 68.0 + 6.0 * (z_hrv - z_rhr) - 40.0 * (hrv_cv - 0.07) - 2.5 * (bed_sd - 0.8) - spo2_pen - day_st_pen - chronic_low_neat - risk_health_pen
         base_health = clamp(base_health, 15.0, 95.0)
 
         # 7. Anabolic Capacity (EWMA ACWR 7/21 + 7d parasympathetic + 3-night sleep + NEAT)

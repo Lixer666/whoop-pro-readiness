@@ -133,11 +133,12 @@ public class MetricsEngine {
             double spo2Risk = Math.max(0.0, 95.0 - spo2) * 12.0;
             double anomRisk = clamp(6.0 + acuteSig + chronicSig + spo2Risk, 2.0, 95.0);
 
-            // Hard Bottleneck Cap
-            double cap = 100.0;
+            // Separate Sleep duration cap vs systemic illness/HRV Bottleneck Cap
             double slpH = slps.get(i);
-            if (slpH < 5.5) cap = Math.min(cap, 45.0);
-            else if (slpH <= 6.5) cap = Math.min(cap, 58.0);
+            double sleepCap = 100.0;
+            if (slpH < 5.5) sleepCap = 45.0;
+            else if (slpH <= 6.5) sleepCap = 58.0;
+            double cap = sleepCap;
             if (zHrv < -1.5 || anomRisk > 40.0) cap = Math.min(cap, 52.0);
 
             // 1. Sleep Efficiency & Arch (Deep 18-25%, REM 20-25%, personal HR Dip Z, oversleep >9.8h, 7d volatility)
@@ -155,7 +156,7 @@ public class MetricsEngine {
             double sArch = rem > 0
                 ? (67.0 + 9.0 * (effSlpH - dynNeed) + 5.0 * deepOptZ + 5.0 * remOptZ + 3.0 * dipZ - oversleepPen - volPen)
                 : (67.0 + 11.0 * (effSlpH - dynNeed) + 6.0 * deepOptZ + 4.0 * dipZ - oversleepPen - volPen);
-            sArch = clamp(Math.min(sArch, cap), 10.0, 96.0);
+            sArch = clamp(Math.min(sArch, sleepCap), 10.0, 96.0);
 
             // 4. Recovery Efficiency (base 72.0)
             double prevLoadZ = (i > 0 && cals.get(i - 1) > 0) ? (cals.get(i - 1) - 400.0) / 250.0 : -0.5;
@@ -187,7 +188,8 @@ public class MetricsEngine {
             }
             double avgSteps14 = st14Sum / Math.max(1, st14Cnt);
             double chronicLowNeat = avgSteps14 < 5000.0 ? Math.min(4.0, (5000.0 - avgSteps14) / 1000.0 * 1.5) : 0.0;
-            double baseHealth = clamp(68.0 + 6.0 * (zHrv - zRhr) - 40.0 * (hrvCv - 0.07) - 5.0 * (bedSd - 0.8) - spo2Pen - dayStPen - chronicLowNeat, 15.0, 95.0);
+            double riskHealthPen = anomRisk > 30.0 ? (anomRisk - 30.0) * 0.6 : 0.0;
+            double baseHealth = clamp(68.0 + 6.0 * (zHrv - zRhr) - 40.0 * (hrvCv - 0.07) - 2.5 * (bedSd - 0.8) - spo2Pen - dayStPen - chronicLowNeat - riskHealthPen, 15.0, 95.0);
 
             // 7. Anabolic Capacity
             double paraSum = 0; int paraCnt = 0;
