@@ -146,7 +146,10 @@ public class MetricsEngine {
             boolean hrvFalling2 = (i >= 2 && hrvs.get(i) != null && hrvs.get(i - 1) != null && hrvs.get(i - 2) != null
                 && hrvs.get(i) < hrvs.get(i - 1) && hrvs.get(i - 1) < hrvs.get(i - 2));
             boolean prodromeLock = (zRhr >= 1.2 && sPre >= 40.0) || (rhrHi3 >= 2 && hrvFalling2);
+            double remEarly = d.optDouble("rem", 0.0);
+            boolean earlyWatch = !prodromeLock && (zRhr >= 1.8 || (zRhr >= 1.5 && remEarly > 0 && remEarly < 70));
             if (prodromeLock && anomRisk < 42.0) anomRisk = 42.0;
+            else if (earlyWatch && anomRisk < 32.0) anomRisk = 32.0;
             double cap = sleepCap;
             if (zHrv < -1.5 || anomRisk > 40.0 || prodromeLock) cap = Math.min(cap, prodromeLock ? 48.0 : 52.0);
 
@@ -263,7 +266,7 @@ public class MetricsEngine {
 
             double compRaw = (sArch + recEff + baseHealth + (100.0 - anomRisk) + anabolic) / 5.0 - Math.max(0.0, sPre - 42.0) * 0.8;
             int comp = (int) Math.round(clamp(Math.min(compRaw, cap), 10.0, 96.0));
-            String verdict = prodromeLock ? "ЗАБОРОНА" : (comp >= 80 ? "RIR 0–1" : (comp >= 60 ? "RIR 2" : "Відпочинок"));
+            String verdict = prodromeLock ? "ЗАБОРОНА" : (earlyWatch ? "УВАГА: RHR↑" : (comp >= 80 ? "RIR 0–1" : (comp >= 60 ? "RIR 2" : "Відпочинок")));
 
             int m1 = (int) Math.round(sArch);
             int m2 = (int) Math.round(wQual);
@@ -274,7 +277,7 @@ public class MetricsEngine {
             int m7 = (int) Math.round(anabolic);
             int driftInt = (int) Math.round(lastDrift);
 
-            String riskLabel = prodromeLock ? "Prodrome" : (anomRisk <= 15.0 ? "Normal" : (acuteSig >= chronicSig && (zRhr > 0.8 || zHrv < -1.0 || spo2Risk > 0) ? "Acute Risk" : "Overtrain"));
+            String riskLabel = prodromeLock ? "Prodrome" : (earlyWatch ? "Early Watch" : (anomRisk <= 15.0 ? "Normal" : (acuteSig >= chronicSig && (zRhr > 0.8 || zHrv < -1.0 || spo2Risk > 0) ? "Acute Risk" : "Overtrain")));
             String acwrNote = acwr < 0.80 ? "Мало стимулу" : (acwr > 1.35 ? "Перегруз" : "Оптимум");
             String sleepNote = slpH > 9.8 ? "Пересип" : (slpH < 6.5 ? "Недосип" : "");
             JSONObject snap = new JSONObject();

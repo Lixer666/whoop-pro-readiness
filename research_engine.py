@@ -405,9 +405,13 @@ def compute_7_metrics(daily):
         rhr_hi_3 = sum(1 for k in range(max(0, i - 2), i + 1) if rolling_z(rhrs, k, 28) >= 1.0)
         hrv_falling_2 = (i >= 2 and hrvs[i] and hrvs[i - 1] and hrvs[i - 2] and hrvs[i] < hrvs[i - 1] < hrvs[i - 2])
         prodrome_lock = (z_rhr >= 1.2 and s_pre >= 40.0) or (rhr_hi_3 >= 2 and hrv_falling_2)
+        early_watch = (not prodrome_lock) and (z_rhr >= 1.8 or (z_rhr >= 1.5 and d["rem_min"] > 0 and d["rem_min"] < 70))
         if prodrome_lock:
             anom_risk = max(anom_risk, 42.0)
             anom_type = "Prodromal Illness"
+        elif early_watch:
+            anom_risk = max(anom_risk, 32.0)
+            anom_type = "Early Illness Watch"
         cap = sleep_cap
         if z_hrv < -1.5 or anom_risk > 40.0 or prodrome_lock:
             cap = min(cap, 48.0 if prodrome_lock else 52.0)

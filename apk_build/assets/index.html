@@ -299,6 +299,80 @@ canvas { display: block; max-width: 100%; }
 canvas { display: block; max-width: 100%; }
 </style>
 
+
+<style>
+/* Essential fallback CSS for WebView */
+.grid { display: grid; }
+.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.justify-center { justify-content: center; }
+.space-x-1 > * + * { margin-left: 0.25rem; }
+.space-x-2 > * + * { margin-left: 0.5rem; }
+.space-y-2 > * + * { margin-top: 0.5rem; }
+.space-y-4 > * + * { margin-top: 1rem; }
+.gap-3 { gap: 0.75rem; }
+.p-4 { padding: 1rem; }
+.px-4 { padding-left: 1rem; padding-right: 1rem; }
+.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+.rounded-2xl { border-radius: 1rem; }
+.rounded-3xl { border-radius: 1.5rem; }
+.text-white { color: #ffffff; }
+.text-emerald-400 { color: #34d399; }
+.text-slate-400 { color: #94a3b8; }
+.text-slate-300 { color: #cbd5e1; }
+.text-xs { font-size: 0.75rem; line-height: 1rem; }
+.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+.font-black { font-weight: 900; }
+.font-bold { font-weight: 700; }
+.font-extrabold { font-weight: 800; }
+.w-full { width: 100%; }
+.h-48 { height: 12rem; }
+.h-56 { height: 14rem; }
+.h-64 { height: 16rem; }
+canvas { display: block; max-width: 100%; }
+</style>
+
+
+<style>
+/* Essential fallback CSS for WebView */
+.grid { display: grid; }
+.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.flex { display: flex; }
+.flex-col { flex-direction: column; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.justify-center { justify-content: center; }
+.space-x-1 > * + * { margin-left: 0.25rem; }
+.space-x-2 > * + * { margin-left: 0.5rem; }
+.space-y-2 > * + * { margin-top: 0.5rem; }
+.space-y-4 > * + * { margin-top: 1rem; }
+.gap-3 { gap: 0.75rem; }
+.p-4 { padding: 1rem; }
+.px-4 { padding-left: 1rem; padding-right: 1rem; }
+.py-4 { padding-top: 1rem; padding-bottom: 1rem; }
+.rounded-2xl { border-radius: 1rem; }
+.rounded-3xl { border-radius: 1.5rem; }
+.text-white { color: #ffffff; }
+.text-emerald-400 { color: #34d399; }
+.text-slate-400 { color: #94a3b8; }
+.text-slate-300 { color: #cbd5e1; }
+.text-xs { font-size: 0.75rem; line-height: 1rem; }
+.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.text-3xl { font-size: 1.875rem; line-height: 2.25rem; }
+.font-black { font-weight: 900; }
+.font-bold { font-weight: 700; }
+.font-extrabold { font-weight: 800; }
+.w-full { width: 100%; }
+.h-48 { height: 12rem; }
+.h-56 { height: 14rem; }
+.h-64 { height: 16rem; }
+canvas { display: block; max-width: 100%; }
+</style>
+
 </head>
 <body>
     <header>
@@ -410,7 +484,7 @@ canvas { display: block; max-width: 100%; }
     </div>
 
     <script>
-        const APP_VERSION = '1.4.0';
+        const APP_VERSION = '1.4.1';
         const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
         function applyTheme(t) {
@@ -539,7 +613,9 @@ canvas { display: block; max-width: 100%; }
             for (let k = Math.max(0, i - 2); k <= i; k++) { if (rollingZ(rhrs, k, 28) >= 1.0) rhrHi3++; }
             const hrvFalling2 = (i >= 2 && hrvs[i] !== null && hrvs[i-1] !== null && hrvs[i-2] !== null && hrvs[i] < hrvs[i-1] && hrvs[i-1] < hrvs[i-2]);
             const prodromeLock = (zRhr >= 1.2 && sPre >= 40.0) || (rhrHi3 >= 2 && hrvFalling2);
+            const earlyWatch = !prodromeLock && (zRhr >= 1.8 || (zRhr >= 1.5 && d.rem > 0 && d.rem < 70));
             if (prodromeLock) { anomRisk = Math.max(anomRisk, 42.0); anomType = 'Prodrome'; }
+            else if (earlyWatch) { anomRisk = Math.max(anomRisk, 32.0); anomType = 'Early Watch'; }
             let cap = sleepCap;
             if (zHrv < -1.5 || anomRisk > 40.0 || prodromeLock) cap = Math.min(cap, prodromeLock ? 48.0 : 52.0);
 
@@ -660,6 +736,7 @@ canvas { display: block; max-width: 100%; }
             let verdictLong = 'РОБОЧИЙ ОБ\'ЄМ · RIR 2', verdictShort = 'RIR 2', note = 'Нормальний тренувальний день';
             if (res.comp >= 80) { verdictLong = 'ПРОГРЕСІЯ · RIR 0–1'; verdictShort = 'RIR 0–1'; note = 'Усі системи готові до пікового навантаження'; }
             else if (res.m6_type === 'Prodrome') { verdictLong = 'ЗАБОРОНА · ХВОРОБА'; verdictShort = 'ЗАБОРОНА'; note = 'Ранній сигнал хвороби (RHR/HRV/стрес) — без залу'; }
+            else if (res.m6_type === 'Early Watch') { verdictLong = 'УВАГА · РАННІЙ RHR↑'; verdictShort = 'УВАГА: RHR↑'; note = 'Пульс спокою різко зріс — можливий початок хвороби'; }
             else if (res.comp < 60) { verdictLong = 'ВІДПОЧИНОК'; verdictShort = 'Відпочинок'; note = res.cap < 100 ? ('Обмеження Bottleneck ≤' + res.cap) : 'Низький ресурс — легка сесія або пауза'; }
             else if (parseFloat(res.acwr) < 0.80) { note = 'Ресурси добрі · мало тижневого стимулу'; }
             document.getElementById('verdictText').innerText = verdictLong;
