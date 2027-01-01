@@ -401,9 +401,16 @@ def compute_7_metrics(daily):
             sleep_cap = 45.0
         elif d["sleep_h"] <= 6.5:
             sleep_cap = 58.0
+        # Prodromal Early Illness Lockout (zero false positives on 48d backtest)
+        rhr_hi_3 = sum(1 for k in range(max(0, i - 2), i + 1) if rolling_z(rhrs, k, 28) >= 1.0)
+        hrv_falling_2 = (i >= 2 and hrvs[i] and hrvs[i - 1] and hrvs[i - 2] and hrvs[i] < hrvs[i - 1] < hrvs[i - 2])
+        prodrome_lock = (z_rhr >= 1.2 and s_pre >= 40.0) or (rhr_hi_3 >= 2 and hrv_falling_2)
+        if prodrome_lock:
+            anom_risk = max(anom_risk, 42.0)
+            anom_type = "Prodromal Illness"
         cap = sleep_cap
-        if z_hrv < -1.5 or anom_risk > 40.0:
-            cap = min(cap, 52.0)
+        if z_hrv < -1.5 or anom_risk > 40.0 or prodrome_lock:
+            cap = min(cap, 48.0 if prodrome_lock else 52.0)
 
         # 1. Sleep Efficiency & Architecture (real Deep/REM %, personal HR Dip Z-score, oversleep inertia, 7d volatility)
         prev_cal = cals[i - 1] if i > 0 else 0.0

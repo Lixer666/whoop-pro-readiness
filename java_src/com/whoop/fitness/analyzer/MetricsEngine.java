@@ -138,8 +138,17 @@ public class MetricsEngine {
             double sleepCap = 100.0;
             if (slpH < 5.5) sleepCap = 45.0;
             else if (slpH <= 6.5) sleepCap = 58.0;
+            // Prodromal Early Illness Lockout (Rule A: RHR+Stress, Rule B: 2/3 RHR>=1.0 + HRV falling 2d)
+            int rhrHi3 = 0;
+            for (int k = Math.max(0, i - 2); k <= i; k++) {
+                if (rollingZ(rhrs, k, 28) >= 1.0) rhrHi3++;
+            }
+            boolean hrvFalling2 = (i >= 2 && hrvs.get(i) != null && hrvs.get(i - 1) != null && hrvs.get(i - 2) != null
+                && hrvs.get(i) < hrvs.get(i - 1) && hrvs.get(i - 1) < hrvs.get(i - 2));
+            boolean prodromeLock = (zRhr >= 1.2 && sPre >= 40.0) || (rhrHi3 >= 2 && hrvFalling2);
+            if (prodromeLock && anomRisk < 42.0) anomRisk = 42.0;
             double cap = sleepCap;
-            if (zHrv < -1.5 || anomRisk > 40.0) cap = Math.min(cap, 52.0);
+            if (zHrv < -1.5 || anomRisk > 40.0 || prodromeLock) cap = Math.min(cap, prodromeLock ? 48.0 : 52.0);
 
             // 1. Sleep Efficiency & Arch (Deep 18-25%, REM 20-25%, personal HR Dip Z, oversleep >9.8h, 7d volatility)
             double prevCal = i > 0 ? cals.get(i - 1) : 0.0;
@@ -254,7 +263,7 @@ public class MetricsEngine {
 
             double compRaw = (sArch + recEff + baseHealth + (100.0 - anomRisk) + anabolic) / 5.0 - Math.max(0.0, sPre - 42.0) * 0.8;
             int comp = (int) Math.round(clamp(Math.min(compRaw, cap), 10.0, 96.0));
-            String verdict = comp >= 80 ? "RIR 0–1" : (comp >= 60 ? "RIR 2" : "Відпочинок");
+            String verdict = prodromeLock ? "ЗАБОРОНА" : (comp >= 80 ? "RIR 0–1" : (comp >= 60 ? "RIR 2" : "Відпочинок"));
 
             int m1 = (int) Math.round(sArch);
             int m2 = (int) Math.round(wQual);
@@ -265,7 +274,7 @@ public class MetricsEngine {
             int m7 = (int) Math.round(anabolic);
             int driftInt = (int) Math.round(lastDrift);
 
-            String riskLabel = anomRisk <= 15.0 ? "Normal" : (acuteSig >= chronicSig && (zRhr > 0.8 || zHrv < -1.0 || spo2Risk > 0) ? "Acute Risk" : "Overtrain");
+            String riskLabel = prodromeLock ? "Prodrome" : (anomRisk <= 15.0 ? "Normal" : (acuteSig >= chronicSig && (zRhr > 0.8 || zHrv < -1.0 || spo2Risk > 0) ? "Acute Risk" : "Overtrain"));
             String acwrNote = acwr < 0.80 ? "Мало стимулу" : (acwr > 1.35 ? "Перегруз" : "Оптимум");
             String sleepNote = slpH > 9.8 ? "Пересип" : (slpH < 6.5 ? "Недосип" : "");
             JSONObject snap = new JSONObject();
